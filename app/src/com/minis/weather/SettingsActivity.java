@@ -41,6 +41,7 @@ import com.minis.weather.ui.MinisBottomSheet;
 import com.minis.weather.ui.Radii;
 import com.minis.weather.ui.Ui;
 import com.minis.weather.widget.WidgetIcon;
+import com.minis.weather.radar.RadarFilter;
 import com.minis.weather.widget.WidgetIconDraw;
 import com.minis.weather.widget.WidgetRender;
 import com.minis.weather.widget.WidgetUpdater;
@@ -802,6 +803,43 @@ public class SettingsActivity extends Activity {
                         store.setRadarCoverage(checked);
                     }
                 });
+        // 1.0.24: порог интенсивности — скрыть слабые отражения (вирга, шум у радара)
+        final Row minRow = addChoiceRow(c, getString(R.string.radar_min_title),
+                radarMinLabel(store.radarMinLevel()), null);
+        rowRipple(minRow, new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                final MinisBottomSheet.Option[] opts = new MinisBottomSheet.Option[RadarFilter.MAX_LEVEL + 1];
+                for (int i = 0; i <= RadarFilter.MAX_LEVEL; i++) {
+                    opts[i] = new MinisBottomSheet.Option(radarMinName(i),
+                            i == RadarFilter.OFF ? getString(R.string.radar_min_off_sub) : RadarFilter.bothLabel(i));
+                }
+                MinisBottomSheet.choice(SettingsActivity.this, palette,
+                        getString(R.string.radar_min_title), getString(R.string.radar_min_sub),
+                        opts, store.radarMinLevel(),
+                        new MinisBottomSheet.OnChoice() {
+                            @Override
+                            public void onSelect(int index) {
+                                store.setRadarMinLevel(index);
+                                setRowSubtitle(minRow.view, radarMinLabel(store.radarMinLevel()));
+                            }
+                        });
+            }
+        });
+    }
+
+    private String radarMinName(int level) {
+        switch (RadarFilter.normalize(level)) {
+            case 1: return getString(R.string.radar_min_weak);
+            case 2: return getString(R.string.radar_min_light);
+            case 3: return getString(R.string.radar_min_moderate);
+            default: return getString(R.string.radar_min_off);
+        }
+    }
+
+    private String radarMinLabel(int level) {
+        if (RadarFilter.normalize(level) == RadarFilter.OFF) return radarMinName(level);
+        return radarMinName(level) + " (" + RadarFilter.bothLabel(level) + ")";
     }
 
     private void buildRain() {

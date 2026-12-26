@@ -122,6 +122,13 @@
     <string name="sec_radar">Radar</string>
     <string name="radar_coverage_title">Radar coverage outline</string>
     <string name="radar_coverage_sub">Grey shading marks areas outside radar coverage</string>
+    <string name="radar_min_title">Hide weak echoes</string>
+    <string name="radar_min_sub">Light echoes near a radar are often virga: snow aloft that evaporates before reaching the ground</string>
+    <string name="radar_min_off">Off</string>
+    <string name="radar_min_off_sub">Show everything the radar sees</string>
+    <string name="radar_min_weak">Very light</string>
+    <string name="radar_min_light">Light</string>
+    <string name="radar_min_moderate">Light and moderate</string>
     <string name="radar_forecast_tag">forecast</string>
     <string name="sec_rain">Rain notification</string>
     <string name="sec_widget">Widget</string>

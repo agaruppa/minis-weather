@@ -29,6 +29,7 @@ import com.minis.weather.data.Wmo;
 import com.minis.weather.radar.LegendUrls;
 import com.minis.weather.radar.MapLayers;
 import com.minis.weather.radar.PointValues;
+import com.minis.weather.radar.RadarFilter;
 import com.minis.weather.radar.RadarUrls;
 import com.minis.weather.data.Store;
 import com.minis.weather.theme.AppFont;
@@ -167,9 +168,19 @@ public class MapActivity extends Activity {
                 + "/" + com.minis.weather.ui.Radii.buttonDp();
     }
 
+    /** 1.0.24: уровень порога радара, с которым карта открыта (смена в настройках → перерисовка). */
+    private int appliedMinLevel = -1;
+
     @Override
     protected void onResume() {
         super.onResume();
+        if (store != null) {
+            int lvl = store.radarMinLevel();
+            if (appliedMinLevel >= 0 && lvl != appliedMinLevel) {
+                eval("window.MW_JS && MW_JS.reloadRadar && MW_JS.reloadRadar()");
+            }
+            appliedMinLevel = lvl;
+        }
         // 1.0.13: тема или радиус кнопок сменились в настройках — пересобираем экран
         if (store != null && appliedKey != null) {
             Palette cur = ThemeManager.resolve(this, store);
@@ -1023,6 +1034,8 @@ public class MapActivity extends Activity {
             b.append("\"speed\":").append(store.radarSpeed()).append(',');
             // 1.0.15: контур покрытия радаров (тумблер в настройках)
             b.append("\"coverage\":").append(store.radarCoverage()).append(',');
+            // 1.0.24: порог интенсивности радара (индекс палитры; 0 — фильтр выключен)
+            b.append("\"minIdx\":").append(RadarFilter.minIndex(store.radarMinLevel())).append(',');
             // 1.0.16: выбранный слой карты и признак снежного радара (контур покрытия)
             b.append("\"layer\":").append(jsonStr(curLayer)).append(',');
             b.append("\"snow\":").append(snowRadar).append(',');
@@ -1037,6 +1050,18 @@ public class MapActivity extends Activity {
          */
         private String geometCache;
         private long geometCacheAt;
+
+        /** 1.0.24: порог интенсивности — индекс палитры (0 — выкл.), перечитывается на reloadRadar. */
+        @JavascriptInterface
+        public int radarMinIdx() {
+            return RadarFilter.minIndex(store.radarMinLevel());
+        }
+
+        /** 1.0.24: подпись активного порога к статусу карты («≥ 0.2 cm/h»), "" — выкл. */
+        @JavascriptInterface
+        public String radarFilterLabel() {
+            return RadarFilter.statusLabel(store.radarMinLevel(), snowRadar);
+        }
 
         @JavascriptInterface
         public String geomet() {

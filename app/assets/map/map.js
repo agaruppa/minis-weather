@@ -231,6 +231,142 @@
     return s;
   }
 
+  // ------------------------------------------- 1.0.24: порог интенсивности (фильтр)
+  // Слабые отражения возле радара часто вирга (снег на высоте испаряется до земли).
+  // Картинку GetMap со штатным стилем рисуем в canvas и обнуляем альфу у пикселей ниже
+  // порога. Значение пикселя — по ближайшему цвету палитры легенды GeoMet (у Radar-Rain
+  // и Radar-Snow палитра одна, индекс 0 = низ шкалы 0.1, 364 = верх). Порог (индекс)
+  // приходит из Java: RadarFilter.minIndex(). Если canvas недоступен (CORS/ошибка) —
+  // показываем кадр без фильтра, как раньше.
+  var PAL_HEX =
+    '98cbfe92cafd8cc8fd85c6fc7fc4fb79c3fb72c1fa6cbff96cbff966bef95fbcf859baf753b8f74cb7f646b5f540b3f5' +
+    '39b2f439b2f433b0f32caef326adf220abf119a9f113a7f00da6ef06a4ef06a4ef00a2ee00a2ee00a6e800a9e100addb' +
+    '00b0d400b4ce00b7c700b7c700bac100bebb00c1b400c5ae00c8a700cca100cf9a00d39400d39400d68e00d98700dd81' +
+    '00e07a00e47400e76d00eb6700ee6100ee6100f25a00f55400f55400f35000f14d00ef4900ed4600eb4200eb4200e93f' +
+    '00e73b00e43800e23400e03100de2d00dc2a00da2600da2600d82300d61f00d41c00d21800d01500ce1100cc0e00c90a' +
+    '00c90a00c70700c50300c30000c30000c10000bf0000bc0000ba0000ba0000b80000b50000b30000b10000ae0000ac00' +
+    '00aa0000a70000a70000a50000a30000a000009e00009c00009900009700009500009500009200009000008e00008b00' +
+    '008b00048c01078d010b8d020b8d020f8e03128f04168f041a90051e90062191062592072992082992082c9308309409' +
+    '34940a37950b3b950b3f960c42970d46970d46970d4a980e4e990f519910559a10599a11599a11609e1166a11266a112' +
+    '6da41274a7137baa1382ae1489b11490b41597b7159eba159eba15a4be16abc116b2c417b9c717c0ca18c7ce18ced119' +
+    'd5d419d5d419dcd71ae2da1ae9de1bf0e11bf7e41bfee71cfee71cfee51bfee51bfee21afee018fede17fedb16fed915' +
+    'fed714fed413fed211fed211fecf10fecd0ffecb0efec80dfec60cfec40afec109febf08febf08febd07feba06feb805' +
+    'feb503feb302feb101feae00feae00feae00feac00feaa00fea700fea500fea300fea000fe9e00fe9c00fe9c00fe9900' +
+    'fe9700fe9500fe9200fe9000fe8e00fe8b00fe8900fe8900fe8700fe8400fe8200fe8000fe7e00fe7b00fe7900fe7700' +
+    'fe7700fe7700fe7300fe6f00fe6b00fe6700fe6300fe5f00fe5b00fe5b00fe5700fe5300fe5000fe4c00fe4800fe4400' +
+    'fe4000fe3c00fe3c00fe3800fe3400fe3000fe2c00fe2900fe2500fe2100fe1d00fe1d00fe1900fe1900fe1805fe170b' +
+    'fe1610fe1515fe141bfe1320fe1320fe1225fe112bfe1030fe0f36fe0e3bfe0d40fe0c46fe0b4bfe0b4bfe0a50fe0956' +
+    'fe085bfe0760fe0666fe056bfe0470fe0376fe0376fe027bfe0180fe0180fa0383f70486f30689f0088bec0a8eec0a8e' +
+    'e90b91e50d94e20f96de1099db129cd7149fd415a1d017a4d017a4cd19a7c91baac61cacc21eafbf20b2bb21b5b723b7' +
+    'b425bab425bab026bdad28bfa92ac2a92ac2a728c1a427bfa125be9f24bc9f24bc9c22bb9a21b9971fb7941eb6921cb4' +
+    '8f1ab38d19b18a17b08a17b08716ae8514ad8213ab8011aa7d10a87a0ea7780da5750ba4750ba4720aa27008a06d079f' +
+    '6b059d6b059d6a059d6a059d6a049d6a049d6a049d6a049c69049c69049c69039c69039c69039b68039b68039b68029b' +
+    '68029b68029a67029a67029a67019a67019a670199670199660199660199660099660099660098';
+  var PAL = null;              // Int16 r,g,b по индексу палитры
+  var LUT = null;              // 6 бит на канал → индекс+1 (0 — ещё не считали)
+  var MIN_IDX = 0;             // текущий порог (0 — выключен)
+  var fCanvas = null, fCtx = null;
+  var fQueue = [], fBusy = false;
+
+  function readMinIdx() {
+    try {
+      if (window.MW && window.MW.radarMinIdx) return parseInt(window.MW.radarMinIdx(), 10) || 0;
+    } catch (e) {}
+    return parseInt(cfg.minIdx, 10) || 0;
+  }
+
+  function palIdx(r, g, b) {
+    if (!PAL) {
+      var n = PAL_HEX.length / 6;
+      PAL = new Int16Array(n * 3);
+      for (var i = 0; i < n; i++) {
+        PAL[i * 3] = parseInt(PAL_HEX.substr(i * 6, 2), 16);
+        PAL[i * 3 + 1] = parseInt(PAL_HEX.substr(i * 6 + 2, 2), 16);
+        PAL[i * 3 + 2] = parseInt(PAL_HEX.substr(i * 6 + 4, 2), 16);
+      }
+      LUT = new Uint16Array(1 << 18);
+    }
+    var key = ((r >> 2) << 12) | ((g >> 2) << 6) | (b >> 2);
+    var v = LUT[key];
+    if (v) return v - 1;
+    var qr = (r & 0xFC) + 2, qg = (g & 0xFC) + 2, qb = (b & 0xFC) + 2;
+    var best = 0, bd = 1e9;
+    for (var k = 0, m = PAL.length / 3; k < m; k++) {
+      var dr = PAL[k * 3] - qr, dg = PAL[k * 3 + 1] - qg, db = PAL[k * 3 + 2] - qb;
+      var d = dr * dr + dg * dg + db * db;
+      if (d < bd) { bd = d; best = k; }
+    }
+    LUT[key] = best + 1;
+    return best;
+  }
+
+  /** Отфильтровать картинку; cb(blobUrl) или cb(null) — не вышло, берите исходный URL. */
+  function filterImage(url, minIdx, s, cb) {
+    var img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = function () {
+      if (s && s.dropped) return;
+      fQueue.push({ img: img, min: minIdx, s: s, cb: cb });
+      fPump();
+    };
+    img.onerror = function () {
+      if (s && s.dropped) return;
+      try { cb(null); } catch (e) {}
+    };
+    img.src = url;
+  }
+
+  function fPump() {
+    if (fBusy) return;
+    while (fQueue.length) {
+      var job = fQueue.shift();
+      if (job.s && job.s.dropped) continue;
+      fBusy = true;
+      var finished = false;
+      function done(u) {
+        if (finished) return;
+        finished = true;
+        fBusy = false;
+        if (job.s && job.s.dropped) {
+          if (u) { try { URL.revokeObjectURL(u); } catch (e) {} }
+        } else {
+          try { job.cb(u); } catch (e) {}
+        }
+        fPump();
+      }
+      try {
+        var img = job.img;
+        var w = img.naturalWidth, h = img.naturalHeight;
+        if (!(w > 0 && h > 0)) { done(null); return; }
+        if (!fCanvas) { fCanvas = document.createElement('canvas'); fCtx = fCanvas.getContext('2d'); }
+        if (fCanvas.width !== w) fCanvas.width = w;
+        if (fCanvas.height !== h) fCanvas.height = h;
+        fCtx.clearRect(0, 0, w, h);
+        fCtx.drawImage(img, 0, 0);
+        var data = fCtx.getImageData(0, 0, w, h);
+        var p = data.data, min = job.min;
+        for (var i = 0, n = p.length; i < n; i += 4) {
+          if (p[i + 3] !== 0 && palIdx(p[i], p[i + 1], p[i + 2]) < min) p[i + 3] = 0;
+        }
+        fCtx.putImageData(data, 0, 0);
+        if (fCanvas.toBlob) {
+          fCanvas.toBlob(function (blob) {
+            done(blob ? URL.createObjectURL(blob) : null);
+          }, 'image/png');
+        } else {
+          done(null);
+        }
+      } catch (e) {
+        done(null);   // canvas «испачкан» (нет CORS) и т.п. — без фильтра
+      }
+      return;
+    }
+  }
+
+  function revokeOverlay(ov) {
+    try { if (ov && ov._mwBlob) URL.revokeObjectURL(ov._mwBlob); } catch (e) {}
+  }
+
   function addFrame(s, i) {
     var it = s.items[i];
     if (!it || it.added || s.dropped) return;
@@ -241,16 +377,28 @@
     // и лишних сетевых запросов.
     if (cfg.snow) {
       it.rainOk = true;
-      it.snow = L.imageOverlay(frameUrl(kindFor('snow', i), t, s.bb, s.cssW, s.cssH), s.bounds,
-        { opacity: 0, interactive: false, zIndex: 4 }).addTo(map);
-      it.snow.on('load', function () { it.snowOk = true; settled(s, i); });
-      it.snow.on('error', function () { frameError(s, i); });
+      addOverlay(s, i, 'snow', frameUrl(kindFor('snow', i), t, s.bb, s.cssW, s.cssH), 4);
     } else {
       it.snowOk = true;
-      it.rain = L.imageOverlay(frameUrl(kindFor('rain', i), t, s.bb, s.cssW, s.cssH), s.bounds,
-        { opacity: 0, interactive: false, zIndex: 3 }).addTo(map);
-      it.rain.on('load', function () { it.rainOk = true; settled(s, i); });
-      it.rain.on('error', function () { frameError(s, i); });
+      addOverlay(s, i, 'rain', frameUrl(kindFor('rain', i), t, s.bb, s.cssW, s.cssH), 3);
+    }
+  }
+
+  /** 1.0.24: картинка кадра — через фильтр порога (если включён), иначе как есть. */
+  function addOverlay(s, i, which, url, z) {
+    var it = s.items[i];
+    function put(u, blob) {
+      if (s.dropped) { if (blob) { try { URL.revokeObjectURL(u); } catch (e) {} } return; }
+      var ov = L.imageOverlay(u, s.bounds, { opacity: 0, interactive: false, zIndex: z }).addTo(map);
+      if (blob) ov._mwBlob = u;
+      it[which] = ov;
+      ov.on('load', function () { it[which + 'Ok'] = true; settled(s, i); });
+      ov.on('error', function () { frameError(s, i); });
+    }
+    if (MIN_IDX > 0 && url) {
+      filterImage(url, MIN_IDX, s, function (b) { if (b) put(b, true); else put(url, false); });
+    } else {
+      put(url, false);
     }
   }
 
@@ -415,7 +563,9 @@
   function setStatusFrames() {
     var attr = GEOMET.attribution || 'ECCC / GeoMet';
     var fmt = GEOMET.framesFmt || '%d';
-    status(attr + ' \u00b7 ' + fmt.replace('%d', String(set ? set.ready : 0)));
+    var flt = '';
+    try { if (MIN_IDX > 0 && window.MW && window.MW.radarFilterLabel) flt = window.MW.radarFilterLabel() || ''; } catch (e) {}
+    status(attr + ' \u00b7 ' + fmt.replace('%d', String(set ? set.ready : 0)) + (flt ? ' \u00b7 ' + flt : ''));
   }
 
   /** Ошибка загрузки кадра → перезапросить экстент времени (официальный пример ECCC). */
@@ -433,8 +583,8 @@
     for (var i = 0; i < s.items.length; i++) {
       var it = s.items[i];
       try {
-        if (it.rain) map.removeLayer(it.rain);
-        if (it.snow) map.removeLayer(it.snow);
+        if (it.rain) { map.removeLayer(it.rain); revokeOverlay(it.rain); }
+        if (it.snow) { map.removeLayer(it.snow); revokeOverlay(it.snow); }
       } catch (e) {}
       it.rain = null;
       it.snow = null;
@@ -547,7 +697,11 @@
     var fc = forecastTimes(g, lastObs);
     for (var k = 0; k < fc.length; k++) { next.push(fc[k]); fcFlags.push(true); }
     FC = (g.fc && g.fc.rain && g.fc.rain.layer) ? g.fc : null;
-    var same = frames.length === next.length && frames[0] === next[0]
+    // 1.0.24: порог сменили в настройках — картинки пересобираем, даже если времена те же
+    var minIdx = readMinIdx();
+    var filterChanged = minIdx !== MIN_IDX;
+    MIN_IDX = minIdx;
+    var same = !filterChanged && frames.length === next.length && frames[0] === next[0]
       && frames[frames.length - 1] === next[next.length - 1];
     GEOMET = g;
     frames = next;

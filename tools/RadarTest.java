@@ -1,4 +1,5 @@
 import com.minis.weather.radar.RadarCache;
+import com.minis.weather.radar.RadarFilter;
 import com.minis.weather.radar.RadarFrames;
 import com.minis.weather.radar.RadarUrls;
 
@@ -382,6 +383,42 @@ public class RadarTest {
                 js.contains("covOn = !!cfg.coverage") && js.contains("if (!covOn || !GEOMET || !GEOMET.covTime)"));
         check("P40 в модуле нет зашитого времени покрытия/кадра (всё из Dimension)",
                 !read(new File(dir, "RadarUrls.java")).contains("TIME=2026"));
+
+        // ================================================= 1.0.24: порог интенсивности радара
+        section("1.0.24: порог интенсивности радара (фильтр вирги)");
+        check("F1 по умолчанию включён мягкий порог (DEFAULT=1, minIndex>0)",
+                RadarFilter.DEFAULT == 1 && RadarFilter.minIndex(RadarFilter.DEFAULT) > 0);
+        check("F2 normalize зажимает выход за границы в 0..MAX_LEVEL",
+                RadarFilter.normalize(-5) == RadarFilter.OFF
+                        && RadarFilter.normalize(0) == RadarFilter.OFF
+                        && RadarFilter.normalize(2) == 2
+                        && RadarFilter.normalize(99) == RadarFilter.MAX_LEVEL);
+        check("F3 индексы палитры строго растут с уровнем (0 < L1 < L2 < L3)",
+                RadarFilter.minIndex(0) == 0
+                        && RadarFilter.minIndex(1) > 0
+                        && RadarFilter.minIndex(2) > RadarFilter.minIndex(1)
+                        && RadarFilter.minIndex(3) > RadarFilter.minIndex(2));
+        check("F4 пороги в единицах шкалы (снег см/ч, дождь мм/ч) растут с уровнем",
+                RadarFilter.threshold(0, true) == 0.0
+                        && RadarFilter.threshold(1, true) == 0.2
+                        && RadarFilter.threshold(2, true) == 0.35
+                        && RadarFilter.threshold(3, true) == 0.5
+                        && RadarFilter.threshold(1, false) == 1.0
+                        && RadarFilter.threshold(2, false) == 2.0
+                        && RadarFilter.threshold(3, false) == 4.0);
+        check("F5 подписи порога для настроек и статуса карты корректны",
+                "".equals(RadarFilter.bothLabel(0))
+                        && RadarFilter.bothLabel(1).contains("0.2 cm/h")
+                        && RadarFilter.bothLabel(1).contains("1 mm/h")
+                        && "".equals(RadarFilter.statusLabel(0, true))
+                        && RadarFilter.statusLabel(1, true).contains("0.2 cm/h")
+                        && RadarFilter.statusLabel(1, false).contains("1 mm/h"));
+        check("F6 map.js содержит палитру PAL_HEX, palIdx, filterImage и чтение порога из MW.radarMinIdx",
+                js.contains("var PAL_HEX =")
+                        && js.contains("function palIdx(r, g, b)")
+                        && js.contains("function filterImage(")
+                        && js.contains("window.MW.radarMinIdx")
+                        && js.contains("window.MW.radarFilterLabel"));
 
         System.out.println();
         System.out.println("ИТОГО: " + passed + " ok, " + failed + " провал(ов)");

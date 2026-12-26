@@ -46,6 +46,8 @@ public final class Store {
     public static final String K_BTN_RADIUS = "btn_radius";
     /** 1.0.15: контур покрытия радаров (серым залито то, что вне покрытия). По умолчанию вкл. */
     public static final String K_RADAR_COVERAGE = "radar_coverage";
+    /** 1.0.24: порог интенсивности радара (RadarFilter: 0 — выкл., 1..3). */
+    public static final String K_RADAR_MIN = "radar_min_level";
     /** 1.0.16: выбранный слой карты (radar|wind|gust|precip|lightning|alerts). */
     public static final String K_MAP_LAYER = "map_layer";
 
@@ -289,6 +291,16 @@ public final class Store {
 
     public void setRadarCoverage(boolean on) {
         sp.edit().putBoolean(K_RADAR_COVERAGE, on).apply();
+    }
+
+    /** 1.0.24: уровень порога радара (по умолчанию — скрыть самые слабые отражения). */
+    public int radarMinLevel() {
+        return com.minis.weather.radar.RadarFilter.normalize(
+                sp.getInt(K_RADAR_MIN, com.minis.weather.radar.RadarFilter.DEFAULT));
+    }
+
+    public void setRadarMinLevel(int level) {
+        sp.edit().putInt(K_RADAR_MIN, com.minis.weather.radar.RadarFilter.normalize(level)).apply();
     }
 
     /**

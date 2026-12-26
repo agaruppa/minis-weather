@@ -116,6 +116,13 @@
     <string name="sec_radar">Радар</string>
     <string name="radar_coverage_title">Контур покрытия радаров</string>
     <string name="radar_coverage_sub">Серым залиты зоны вне покрытия радаров</string>
+    <string name="radar_min_title">Скрывать слабые осадки</string>
+    <string name="radar_min_sub">Слабые отражения возле радара часто вирга: снег на высоте испаряется, не долетая до земли</string>
+    <string name="radar_min_off">Выкл.</string>
+    <string name="radar_min_off_sub">Показывать всё, что видит радар</string>
+    <string name="radar_min_weak">Очень слабые</string>
+    <string name="radar_min_light">Слабые</string>
+    <string name="radar_min_moderate">Слабые и умеренные</string>
     <string name="radar_forecast_tag">прогноз</string>
     <string name="sec_rain">Уведомление о дожде</string>
     <string name="sec_widget">Виджет</string>
