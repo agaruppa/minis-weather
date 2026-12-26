@@ -3,6 +3,7 @@
 # Гейты: 1) сборка APK, 2) RadarTest (модуль радара, чистый Java), 3) SelfTest (всё приложение).
 set -e
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
+mkdir -p "$ROOT/logs"
 WORK="${WEATHER_WORK:-${TMPDIR:-/tmp}/mw-build-$$}"
 if [ -z "$JAVA_HOME" ]; then
   for j in /usr/lib/jvm/java-17-openjdk /usr/lib/jvm/java-21-openjdk /usr/lib/jvm/java-21-openjdk-arm64 /usr/lib/jvm/default-java; do

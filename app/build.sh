@@ -7,7 +7,7 @@ ROOT="${WEATHER_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
 PROJ="$ROOT/app"
 OUT="${WEATHER_OUT:-$ROOT/build}"
 WORK="${WEATHER_WORK:-${TMPDIR:-/tmp}/mw-build-$$}"
-SDK="${ANDROID_SDK:-$HOME/android-sdk}"
+SDK="${ANDROID_SDK:-${ANDROID_HOME:-$HOME/android-sdk}}"
 [ -d "$SDK" ] || SDK=/opt/android-sdk
 # build-tools: самый свежий из установленных
 BT="${BUILD_TOOLS:-$(ls -d "$SDK"/build-tools/* 2>/dev/null | sort -V | tail -1)}"
@@ -99,6 +99,7 @@ python3 "$ROOT/tools/add_dex.py" "$WORK/unsigned.apk" "$WORK/dex/classes.dex"
 echo "== zipalign"
 python3 "$ROOT/tools/zipalign.py" "$WORK/unsigned.apk" "$WORK/aligned.apk" 4
 
+if [ -f "$KEYPASS_FILE" ] && [ -f "$KEYSTORE" ]; then
 echo "== sign"
 PW="$(cat "$KEYPASS_FILE")"
 "$JAVA_HOME/bin/java" -Xmx512m -cp "$BT/lib/apksigner.jar" com.android.apksigner.ApkSignerTool sign --ks "$KEYSTORE" --ks-type PKCS12 --ks-key-alias "$ALIAS" \
@@ -108,6 +109,10 @@ PW="$(cat "$KEYPASS_FILE")"
 
 echo "== verify"
 "$JAVA_HOME/bin/java" -Xmx512m -cp "$BT/lib/apksigner.jar" com.android.apksigner.ApkSignerTool verify --print-certs "$APK" | head -6
+else
+  echo "== sign: signing/ отсутствует — локальная сборка без подписи (тесты на Mac)"
+  cp "$WORK/aligned.apk" "$APK"
+fi
 ls -l "$APK"
 sha256sum "$APK"
 
