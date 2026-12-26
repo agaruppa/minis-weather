@@ -1,0 +1,30 @@
+Categories:
+  - Science & Education
+  - Navigation
+License: GPL-3.0-only
+AuthorName: agaruppa
+AuthorEmail: agaruppa@users.noreply.github.com
+SourceCode: https://github.com/agaruppa/minis-weather
+IssueTracker: https://github.com/agaruppa/minis-weather/issues
+AutoName: Minis Weather
+Summary: Open-source weather, interactive 10-day charts, radar and ECCC alerts
+Description: |-
+  Minis Weather is a minimalist, open-source Android weather app designed in a unified style with Minis Launcher and Minis News.
+
+  Features:
+  - 10-day forecast and interactive multi-day touch charts (temperature, feels like, wind & gusts with direction arrows, precipitation, UV index, humidity & dew point, pressure, visibility)
+  - Visual gauges (wind compass, barometer with trend, solar arc, moon phase, UV/AQHI spectrum bars)
+  - Live ECCC GeoMet radar & map layers (radar, wind, gusts, precipitation, lightning, official alerts) with unified bottom controls
+  - Home-screen widget with live preview and theme sync with Minis Launcher
+  - 100% free & open data (Open-Meteo, Environment Canada ECCC, OpenStreetMap, Leaflet)
+RepoType: git
+Repo: https://github.com/agaruppa/minis-weather.git
+Binaries: https://github.com/agaruppa/minis-weather/releases/download/v%v/MinisWeather-%v.apk
+Builds:
+  - versionName: 1.0.22
+    versionCode: 23
+    commit: b4f40bb8145b30396688db3bdc9faa7d62535383
+AutoUpdateMode: Version
+UpdateCheckMode: Tags ^v[0-9]+\.[0-9]+\.[0-9]+$
+CurrentVersion: 1.0.22
+CurrentVersionCode: 23
