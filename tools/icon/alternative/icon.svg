@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 100 100">
+  <title>Minis Weather icon</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#12203a"/><stop offset="1" stop-color="#0a101c"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="92" height="92" rx="20" fill="url(#bg)"/>
+  <!-- sun -->
+  <g fill="#ffd54f">
+    <circle cx="36" cy="30" r="9"/>
+    <g stroke="#ffd54f" stroke-width="3" stroke-linecap="round">
+      <line x1="36" y1="15" x2="36" y2="9"/><line x1="36" y1="51" x2="36" y2="45"/>
+      <line x1="21" y1="30" x2="15" y2="30"/><line x1="57" y1="30" x2="51" y2="30"/>
+      <line x1="25" y1="19" x2="21" y2="15"/><line x1="51" y1="45" x2="47" y2="41"/>
+      <line x1="47" y1="19" x2="51" y2="15"/><line x1="21" y1="41" x2="25" y2="45"/>
+    </g>
+  </g>
+  <!-- cloud -->
+  <g fill="#f5f8fc">
+    <circle cx="44" cy="40" r="11"/><circle cx="57" cy="36" r="13"/><circle cx="68" cy="42" r="10"/>
+    <rect x="33" y="42" width="45" height="14" rx="7"/>
+  </g>
+  <!-- maple leaf (11 points) -->
+  <polygon points="50.0000,4.0000 56.0000,17.5000 68.0000,7.5000 63.0000,22.5000 83.0000,18.5000 71.5000,34.5000 90.5000,41.5000 72.0000,50.0000 84.5000,69.0000 60.0000,61.5000 57.5000,80.0000 54.5000,80.0000 54.5000,93.0000 50.0000,93.0000 45.5000,93.0000 45.5000,80.0000 42.5000,80.0000 40.0000,61.5000 15.5000,69.0000 28.0000,50.0000 9.5000,41.5000 28.5000,34.5000 17.0000,18.5000 37.0000,22.5000 32.0000,7.5000 44.0000,17.5000" fill="#d62828" transform="translate(0,20) scale(1.0)"/>
+</svg>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 1.0.16: строки слоёв карты (ru). Отдельный файл, чтобы не конфликтовать с strings.xml. -->
+<resources>
+    <string name="layer_pick_title">Слой карты</string>
+    <string name="layer_radar">Радар</string>
+    <string name="layer_wind">Ветер</string>
+    <string name="layer_gust">Порывы</string>
+    <string name="layer_precip">Осадки</string>
+    <string name="layer_lightning">Молнии</string>
+    <string name="layer_alerts">Предупреждения</string>
+</resources>

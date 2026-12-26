@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    android:gravity="top"
+    android:orientation="horizontal"
+    android:paddingStart="10dp"
+    android:paddingLeft="10dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="2dp"
+    android:paddingRight="2dp"
+    android:paddingBottom="4dp">
+
+    <!-- 1.0.16: значок погоды — база 44dp, размер из настроек, треугольник предупреждения — БЕЙДЖЕМ 12dp в левом нижнем
+         углу поверх значка (как бейдж на иконке приложения). FrameLayout поддержан RemoteViews.
+         ВНИМАНИЕ: setTextColor в Minis Launcher НЕ спасает цвет — лончер прогоняет слой виджета
+         через ColorMatrix setSaturation(0); лечится на стороне лончера (план 1.0.12, п.2). -->
+    <FrameLayout
+        android:id="@+id/iconCol"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_marginEnd="6dp"
+        android:layout_marginRight="6dp"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:visibility="gone">
+
+        <!-- 1.0.16: иконка состояния — база 44dp (100 %), размер/прозрачность/выступ
+             задаются из настроек через setScaleX/setScaleY/setAlpha/setTranslationX/Y.
+             Слот iconCol фиксированный, поэтому текст не съезжает при любом выступе. -->
+        <ImageView
+            android:id="@+id/conditionIcon"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_gravity="center"
+            android:contentDescription="@string/field_cond"
+            android:scaleType="fitCenter"
+            android:src="@drawable/cond_cloud"
+            android:visibility="gone"/>
+
+        <!-- 1.0.14: бейдж предупреждения — вплотную к левому нижнему углу iconCol.
+             Раньше TextView был жёстко 12dp с gravity=center, а сам глиф ▲ (10sp) с
+             боковыми просветами шрифта визуально уезжал к середине и не лежал в углу.
+             Теперь wrap_content + padding 0 + includeFontPadding=false + gravity bottom|start:
+             рамка бейджа = рамка глифа, угол бейджа = угол иконки (зазор ≈0.7dp — это
+             прозрачное поле нормализованного PNG, см. make_cond_icons.py FILL). -->
+        <TextView
+            android:id="@+id/alertIcon"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|start"
+            android:contentDescription="@string/alert_title"
+            android:gravity="bottom|start"
+            android:includeFontPadding="false"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:padding="0dp"
+            android:textColor="@color/widget_text_light"
+            android:textSize="10sp"
+            android:visibility="gone"/>
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/line"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:includeFontPadding="false"
+        android:lineSpacingExtra="1dp"
+        android:maxLines="2"
+        android:text="@string/app_name"
+        android:textColor="@color/widget_text_light"
+        android:textSize="15sp"/>
+
+    <!-- 1.0.21 (ревизия №21): шестерёнка — тач-таргет 48dp и озвучка для TalkBack -->
+    <TextView
+        android:id="@+id/gear"
+        android:layout_width="@dimen/touch_min"
+        android:layout_height="match_parent"
+        android:contentDescription="@string/widget_open_settings"
+        android:gravity="center_vertical"
+        android:text=""/>
+</LinearLayout>

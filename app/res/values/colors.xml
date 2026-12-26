@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- цвета виджета -->
+    <color name="widget_text_light">#ffffffff</color>
+    <color name="widget_text_dark">#ff14121a</color>
+
+    <!-- M3-подобная палитра экранов (светлая тема); экраны погоды красятся кодом -->
+    <color name="surface">#fffbfe</color>
+    <color name="on_surface">#1c1b1f</color>
+    <color name="outline">#79747e</color>
+    <color name="primary">#6750a4</color>
+    <color name="ripple">#336750a4</color>
+
+    <!-- 1.0.20: токены поверхностей/контейнеров (ТЗ 1: поверхности вместо рамок) -->
+    <color name="surface_container_low">#fff7f2fa</color>
+    <color name="surface_container_highest">#ffe6e0e9</color>
+    <color name="control_container">#ffe8def8</color>
+    <color name="control_container_active">#ffd0bcff</color>
+    <color name="legend_scrim">#ccffffff</color>
+
+    <!-- предупреждения -->
+    <color name="sev_warning">#ffe53935</color>
+    <color name="sev_watch">#fffb8c00</color>
+    <color name="sev_statement">#fffdd835</color>
+
+    <!-- иконка (цвет фона из набора владельца icon-suite, minis-weather-bg.txt) -->
+    <color name="ic_launcher_background">#ffddbd91</color>
+</resources>

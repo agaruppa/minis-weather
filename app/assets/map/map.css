@@ -1,0 +1,31 @@
+:root {
+  --bg: #12131A;
+  --surface: #1C1E28;
+  --accent: #B388FF;
+  --text: #F3F1F6;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; height: 100%; background: var(--bg); color: var(--text); }
+#map { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: var(--bg); }
+.leaflet-control-attribution {
+  background: color-mix(in srgb, var(--surface) 80%, transparent) !important;
+  color: var(--text) !important;
+  font: 10px/1.4 system-ui, sans-serif;
+}
+.leaflet-control-attribution a { color: var(--accent) !important; }
+.leaflet-bar a {
+  background: var(--surface) !important; color: var(--text) !important;
+  border-bottom-color: rgba(128, 128, 128, .3) !important;
+}
+.leaflet-tooltip.city-label {
+  background: var(--surface); color: var(--text); border: none;
+  border-radius: 12px; font: 12px/1.2 system-ui, sans-serif;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .35);
+}
+/* Тёмная подложка: инверсия базовых тайлов OSM (DESIGN.md 6.4). */
+body.dark .base-tiles { filter: invert(1) hue-rotate(180deg) brightness(.86) contrast(.92); }
+body.light .base-tiles { filter: none; }
+.alert-label {
+  font: 11px/1.2 system-ui, sans-serif; color: #fff;
+  background: rgba(0, 0, 0, .55); padding: 2px 6px; border-radius: 12px;
+}

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="page_padding">16dp</dimen>
+    <dimen name="card_padding">16dp</dimen>
+    <dimen name="card_gap">12dp</dimen>
+    <dimen name="card_radius">16dp</dimen>
+    <dimen name="row_min_height">56dp</dimen>
+    <dimen name="icon_size">20dp</dimen>
+
+    <!-- 1.0.20: токены геометрии (ТЗ 1: кнопки 40–44dp, радиус 10–12dp, поля 16dp) -->
+    <dimen name="toolbar_btn_height">44dp</dimen>
+    <dimen name="toolbar_btn_width">44dp</dimen>
+    <dimen name="toolbar_icon_glyph">24sp</dimen>
+    <dimen name="toolbar_btn_gap">8dp</dimen>
+    <dimen name="toolbar_btn_radius">12dp</dimen>
+    <dimen name="toolbar_row_pad_v">2dp</dimen>
+    <dimen name="chip_radius">22dp</dimen>
+    <dimen name="control_radius">12dp</dimen>
+    <dimen name="control_gap">8dp</dimen>
+    <dimen name="field_padding">16dp</dimen>
+    <dimen name="touch_min">48dp</dimen>
+    <!-- 1.0.20: крупная иконка текущей погоды на главном экране (рядом с температурой) -->
+    <dimen name="hero_icon_size">96dp</dimen>
+    <dimen name="legend_width">160dp</dimen>
+    <dimen name="legend_height">168dp</dimen>
+
+    <!-- 1.0.21: настройки — 6 разделов (ТЗ Этап B): иконка 24dp, заголовок строки 16sp,
+         подзаголовок 13–14sp, поля 16dp, шаг между разделами 20–24dp -->
+    <dimen name="section_icon">24dp</dimen>
+    <dimen name="row_icon">24dp</dimen>
+    <dimen name="row_icon_gap">16dp</dimen>
+    <dimen name="row_title_sp">16sp</dimen>
+    <dimen name="row_subtitle_sp">14sp</dimen>
+    <dimen name="row_value_sp">14sp</dimen>
+    <dimen name="section_title_sp">15sp</dimen>
+    <dimen name="section_gap">20dp</dimen>
+    <dimen name="row_pad_v">10dp</dimen>
+    <!-- 1.0.21: строка списка дней — тач-зона не меньше 48dp (гайд 2026, 4.1) -->
+    <dimen name="day_row_min_height">48dp</dimen>
+    <!-- 1.0.21: кегли-подписи карты (легенда, значение точки) — токены вместо литералов -->
+    <dimen name="caption_sp">12sp</dimen>
+    <dimen name="label_sp">13sp</dimen>
+</resources>

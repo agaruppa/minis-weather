@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 1.0.21: иконка раздела настроек/строки, 24dp (ТЗ Этап B); цвет — setColorFilter палитрой. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,3a9,9 0,0 0,0 18c1.2,0 2,-0.8 2,-1.8c0,-0.6 -0.2,-1 -0.5,-1.4c-0.3,-0.4 -0.5,-0.8 -0.5,-1.3c0,-1 0.8,-1.8 1.8,-1.8h1.6c2.1,0 3.6,-1.6 3.6,-3.6C21,7 17,3 12,3zM7.5,12.5A1.5,1.5 0,1 1,9 11A1.5,1.5 0,0 1,7.5 12.5zM9.5,8.5A1.5,1.5 0,1 1,11 7A1.5,1.5 0,0 1,9.5 8.5zM14.5,7.5A1.5,1.5 0,1 1,16 6A1.5,1.5 0,0 1,14.5 7.5zM17.5,11.5A1.5,1.5 0,1 1,19 10A1.5,1.5 0,0 1,17.5 11.5z"/>
+</vector>

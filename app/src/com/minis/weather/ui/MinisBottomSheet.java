@@ -1,0 +1,258 @@
+package com.minis.weather.ui;
+
+import android.app.Activity;
+import android.app.Dialog;
+import android.content.Context;
+import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowManager;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import com.minis.weather.theme.AppFont;
+import com.minis.weather.theme.Palette;
+
+/**
+ * Современная нижняя шторка в едином стиле Minis Launcher / Minis News (чистый Android SDK, без androidx):
+ * скруглённые верхние углы 24dp, центральная полоска-ручка, жирный заголовок, воздушные строки с «✓»
+ * и скруглённые кнопки подтверждения — вместо системных AlertDialog и тесных диалогов по центру.
+ */
+public final class MinisBottomSheet {
+
+    private MinisBottomSheet() {
+    }
+
+    public static final class Option {
+        public final String title;
+        public final String subtitle;
+
+        public Option(String title, String subtitle) {
+            this.title = title;
+            this.subtitle = subtitle;
+        }
+    }
+
+    public interface OnChoice {
+        void onSelect(int index);
+    }
+
+    /** Нижняя шторка выбора одного варианта (поддерживает заголовки и опциональные подписи). */
+    public static Dialog choice(Activity activity, Palette palette, String title, String subtitle,
+                                Option[] options, int selectedIndex, final OnChoice onChoice) {
+        if (activity == null || activity.isFinishing() || options == null) return null;
+        final Dialog dlg = new Dialog(activity);
+        LinearLayout sheet = createSheetContainer(activity, palette);
+
+        addHeader(activity, palette, sheet, title, subtitle);
+
+        ScrollView scroll = new ScrollView(activity);
+        scroll.setVerticalScrollBarEnabled(false);
+        LinearLayout list = new LinearLayout(activity);
+        list.setOrientation(LinearLayout.VERTICAL);
+
+        int ripple = (palette.accent & 0x00FFFFFF) | 0x2A000000;
+        int accentInk = palette.accentOn(palette.surface);
+        int selectedFill = (palette.accent & 0x00FFFFFF) | 0x1A000000;
+
+        for (int i = 0; i < options.length; i++) {
+            final int idx = i;
+            final Option opt = options[i];
+            final boolean selected = (i == selectedIndex);
+
+            LinearLayout row = new LinearLayout(activity);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setMinimumHeight(Ui.dp(activity, 52));
+            row.setPadding(Ui.dp(activity, 14), Ui.dp(activity, 12), Ui.dp(activity, 14), Ui.dp(activity, 12));
+            row.setBackground(Ui.rippleBg(ripple, selected ? selectedFill : 0x00000000, 14f, activity));
+            row.setClickable(true);
+            row.setFocusable(true);
+
+            LinearLayout texts = new LinearLayout(activity);
+            texts.setOrientation(LinearLayout.VERTICAL);
+
+            TextView tvTitle = Ui.text(activity, palette, 0, 16f,
+                    selected ? accentInk : palette.text, selected);
+            tvTitle.setText(opt.title);
+            texts.addView(tvTitle);
+
+            if (opt.subtitle != null && opt.subtitle.length() > 0) {
+                TextView tvSub = Ui.text(activity, palette, 0, 13f, palette.muted, false);
+                tvSub.setText(opt.subtitle);
+                tvSub.setPadding(0, Ui.dp(activity, 2), 0, 0);
+                texts.addView(tvSub);
+            }
+
+            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            tlp.setMarginEnd(Ui.dp(activity, 12));
+            row.addView(texts, tlp);
+
+            TextView check = Ui.text(activity, palette, 0, 17f, accentInk, true);
+            check.setText(selected ? "\u2713" : "");
+            check.setMinWidth(Ui.dp(activity, 22));
+            check.setGravity(Gravity.CENTER);
+            row.addView(check);
+
+            row.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    safeDismiss(dlg);
+                    if (onChoice != null) onChoice.onSelect(idx);
+                }
+            });
+
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rlp.bottomMargin = Ui.dp(activity, 2);
+            list.addView(row, rlp);
+        }
+
+        scroll.addView(list);
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        int maxH = Math.round(activity.getResources().getDisplayMetrics().heightPixels * 0.62f);
+        // Ограничиваем высоту только при длинных списках, короткие занимают WRAP_CONTENT
+        if (options.length > 7) slp.height = maxH;
+        sheet.addView(scroll, slp);
+
+        AppFont.applyAll(sheet);
+        showBottomDialog(activity, dlg, sheet);
+        return dlg;
+    }
+
+    /** Упрощённая перегрузка без подзаголовков опций. */
+    public static Dialog choice(Activity activity, Palette palette, String title, String subtitle,
+                                String[] labels, int selectedIndex, OnChoice onChoice) {
+        Option[] opts = new Option[labels.length];
+        for (int i = 0; i < labels.length; i++) opts[i] = new Option(labels[i], null);
+        return choice(activity, palette, title, subtitle, opts, selectedIndex, onChoice);
+    }
+
+    /** Современная нижняя шторка подтверждения (вместо системного AlertDialog). */
+    public static Dialog confirm(Activity activity, Palette palette, String title, String message,
+                                 String cancelLabel, String confirmLabel, final Runnable onConfirm) {
+        if (activity == null || activity.isFinishing()) return null;
+        final Dialog dlg = new Dialog(activity);
+        LinearLayout sheet = createSheetContainer(activity, palette);
+
+        addHeader(activity, palette, sheet, title, message);
+
+        LinearLayout actions = new LinearLayout(activity);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        actions.setPadding(0, Ui.dp(activity, 14), 0, Ui.dp(activity, 4));
+
+        TextView btnCancel = Buttons.make(activity, palette, ButtonSpec.Role.TONAL, cancelLabel,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        safeDismiss(dlg);
+                    }
+                });
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        clp.setMarginEnd(Ui.dp(activity, 10));
+        actions.addView(btnCancel, clp);
+
+        TextView btnOk = Buttons.make(activity, palette, ButtonSpec.Role.PRIMARY, confirmLabel,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        safeDismiss(dlg);
+                        if (onConfirm != null) onConfirm.run();
+                    }
+                });
+        LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        actions.addView(btnOk, olp);
+
+        sheet.addView(actions, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        AppFont.applyAll(sheet);
+        showBottomDialog(activity, dlg, sheet);
+        return dlg;
+    }
+
+    /** Контейнер шторки с верхним скруглением 24dp и ручкой сверху. */
+    private static LinearLayout createSheetContainer(Context c, Palette p) {
+        LinearLayout box = new LinearLayout(c);
+        box.setOrientation(LinearLayout.VERTICAL);
+        float r = Ui.dp(c, 24);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setShape(GradientDrawable.RECTANGLE);
+        bg.setColor(p.surface);
+        bg.setCornerRadii(new float[]{r, r, r, r, 0f, 0f, 0f, 0f});
+        box.setBackground(bg);
+        int padH = Ui.dp(c, 16);
+        box.setPadding(padH, Ui.dp(c, 10), padH, Ui.dp(c, 20));
+        Ui.applyInsets(box, Ui.EDGE_BOTTOM);
+
+        // Центральная ручка (drag handle pill 36x4dp), как в Minis Launcher / Minis News
+        View handle = new View(c);
+        int handleColor = (p.muted & 0x00FFFFFF) | 0x66000000;
+        handle.setBackground(Ui.round(handleColor, 99f, c));
+        LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(Ui.dp(c, 36), Ui.dp(c, 4));
+        hlp.gravity = Gravity.CENTER_HORIZONTAL;
+        hlp.bottomMargin = Ui.dp(c, 14);
+        box.addView(handle, hlp);
+        return box;
+    }
+
+    private static void addHeader(Context c, Palette p, LinearLayout sheet, String title, String subtitle) {
+        if (title != null && title.length() > 0) {
+            TextView tvTitle = Ui.text(c, p, 0, 19f, p.text, true);
+            tvTitle.setText(title);
+            tvTitle.setTypeface(AppFont.typeface(c), Typeface.BOLD);
+            tvTitle.setPadding(Ui.dp(c, 6), 0, Ui.dp(c, 6),
+                    subtitle != null && subtitle.length() > 0 ? Ui.dp(c, 4) : Ui.dp(c, 10));
+            sheet.addView(tvTitle);
+        }
+        if (subtitle != null && subtitle.length() > 0) {
+            TextView tvSub = Ui.text(c, p, 0, 13.5f, p.muted, false);
+            tvSub.setText(subtitle);
+            tvSub.setPadding(Ui.dp(c, 6), 0, Ui.dp(c, 6), Ui.dp(c, 10));
+            sheet.addView(tvSub);
+        }
+    }
+
+    private static void showBottomDialog(Activity activity, Dialog dlg, View content) {
+        dlg.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dlg.setContentView(content);
+        dlg.setCanceledOnTouchOutside(true);
+        Window w = dlg.getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new ColorDrawable(0x00000000));
+            w.setGravity(Gravity.BOTTOM);
+            WindowManager.LayoutParams lp = w.getAttributes();
+            lp.width = WindowManager.LayoutParams.MATCH_PARENT;
+            lp.height = WindowManager.LayoutParams.WRAP_CONTENT;
+            lp.dimAmount = 0.48f;
+            w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            w.setAttributes(lp);
+            if (Build.VERSION.SDK_INT >= 30) {
+                try {
+                    w.setDecorFitsSystemWindows(false);
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        dlg.show();
+    }
+
+    private static void safeDismiss(Dialog dlg) {
+        if (dlg == null) return;
+        try {
+            dlg.dismiss();
+        } catch (RuntimeException ignored) {
+        }
+    }
+}

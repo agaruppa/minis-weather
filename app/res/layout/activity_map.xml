@@ -1,0 +1,331 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Единый стиль Minis: полноэкранная карта + все кнопки управления (Назад, скорость,
+     обновление, слои, таймлайн) перенесены ВНИЗ в плавающие капсулы, как на главном экране. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/transparent"
+    android:tag="mw_page">
+
+    <FrameLayout
+        android:id="@+id/mapBox"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <WebView
+            android:id="@+id/web"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"/>
+
+        <!-- Лёгкая плавающая плашка заголовка/статуса сверху (кнопок сверху нет!) -->
+        <FrameLayout
+            android:id="@+id/mapTopOverlay"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|start"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:paddingStart="14dp"
+            android:paddingLeft="14dp"
+            android:paddingTop="10dp"
+            android:paddingEnd="14dp"
+            android:paddingRight="14dp">
+
+            <LinearLayout
+                android:id="@+id/mapTopBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:elevation="6dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="14dp"
+                android:paddingLeft="14dp"
+                android:paddingTop="8dp"
+                android:paddingEnd="14dp"
+                android:paddingRight="14dp"
+                android:paddingBottom="8dp">
+
+                <TextView
+                    android:id="@+id/mapTitle"
+                    style="@style/Text.TitleLarge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:singleLine="true"
+                    android:tag="mw_title"
+                    android:text="@string/map_title"
+                    android:textSize="15sp"/>
+
+                <TextView
+                    android:id="@+id/mapStatus"
+                    style="@style/Text.LabelMedium"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_marginLeft="8dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:tag="mw_label"
+                    android:text="@string/map_loading"/>
+            </LinearLayout>
+        </FrameLayout>
+
+        <!-- Зум ±: вертикальная плавающая капсула справа по центру (удобно для одной руки) -->
+        <LinearLayout
+            android:id="@+id/zoomCol"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical|end"
+            android:layout_marginEnd="14dp"
+            android:layout_marginRight="14dp"
+            android:elevation="8dp"
+            android:orientation="vertical"
+            android:padding="4dp">
+
+            <TextView
+                android:id="@+id/btnZoomIn"
+                style="@style/Widget.Button"
+                android:layout_width="@dimen/toolbar_btn_width"
+                android:layout_height="@dimen/toolbar_btn_height"
+                android:contentDescription="@string/map_zoom_in"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:minWidth="@dimen/toolbar_btn_width"
+                android:tag="mw_btn_tonal"
+                android:text="+"/>
+
+            <TextView
+                android:id="@+id/btnZoomOut"
+                style="@style/Widget.Button"
+                android:layout_width="@dimen/toolbar_btn_width"
+                android:layout_height="@dimen/toolbar_btn_height"
+                android:layout_marginTop="4dp"
+                android:contentDescription="@string/map_zoom_out"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:minWidth="@dimen/toolbar_btn_width"
+                android:tag="mw_btn_tonal"
+                android:text="−"/>
+        </LinearLayout>
+
+        <!-- Значение в точке (тап по карте → GetFeatureInfo) -->
+        <TextView
+            android:id="@+id/pointValue"
+            style="@style/Text.LabelMedium"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|end"
+            android:layout_marginEnd="14dp"
+            android:layout_marginRight="14dp"
+            android:layout_marginBottom="156dp"
+            android:elevation="6dp"
+            android:ellipsize="end"
+            android:maxLines="3"
+            android:maxWidth="240dp"
+            android:paddingStart="12dp"
+            android:paddingLeft="12dp"
+            android:paddingTop="8dp"
+            android:paddingEnd="12dp"
+            android:paddingRight="12dp"
+            android:paddingBottom="8dp"
+            android:text="@string/point_no_data"
+            android:visibility="gone"/>
+
+        <!-- Легенда активного слоя (над нижней панелью) -->
+        <LinearLayout
+            android:id="@+id/legendBox"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|start"
+            android:layout_marginStart="14dp"
+            android:layout_marginLeft="14dp"
+            android:layout_marginBottom="156dp"
+            android:elevation="6dp"
+            android:gravity="center_vertical"
+            android:minHeight="@dimen/touch_min"
+            android:orientation="vertical"
+            android:paddingStart="12dp"
+            android:paddingLeft="12dp"
+            android:paddingTop="6dp"
+            android:paddingEnd="12dp"
+            android:paddingRight="12dp"
+            android:paddingBottom="6dp">
+
+            <TextView
+                android:id="@+id/legendTitle"
+                style="@style/Text.LabelMedium"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/layer_radar"/>
+
+            <ImageView
+                android:id="@+id/legendImg"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:adjustViewBounds="true"
+                android:contentDescription="@string/legend_cd"
+                android:scaleType="fitCenter"
+                android:visibility="gone"/>
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- ЕДИНАЯ НИЖНЯЯ ПЛАВАЮЩАЯ ПАНЕЛЬ УПРАВЛЕНИЯ (как капсула на главном экране) -->
+    <LinearLayout
+        android:id="@+id/mapBottom"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:orientation="vertical"
+        android:paddingStart="14dp"
+        android:paddingLeft="14dp"
+        android:paddingTop="6dp"
+        android:paddingEnd="14dp"
+        android:paddingRight="14dp"
+        android:paddingBottom="14dp">
+
+        <!-- Капсула таймлайна радара (Play/Pause + SeekBar + время кадра) -->
+        <LinearLayout
+            android:id="@+id/timelineBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:elevation="10dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="5dp">
+
+            <TextView
+                android:id="@+id/btnPlay"
+                style="@style/Widget.Button"
+                android:layout_width="@dimen/toolbar_btn_width"
+                android:layout_height="@dimen/toolbar_btn_height"
+                android:contentDescription="@string/map_pause"
+                android:gravity="center"
+                android:maxLines="1"
+                android:minWidth="@dimen/toolbar_btn_width"
+                android:tag="mw_btn_tonal"
+                android:text="@string/map_pause"/>
+
+            <FrameLayout
+                android:id="@+id/seekBox"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:minWidth="96dp">
+
+                <SeekBar
+                    android:id="@+id/seek"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingStart="8dp"
+                    android:paddingLeft="8dp"
+                    android:paddingEnd="8dp"
+                    android:paddingRight="8dp"/>
+
+                <View
+                    android:id="@+id/seekNow"
+                    android:layout_width="2dp"
+                    android:layout_height="18dp"
+                    android:layout_gravity="center_vertical|start"
+                    android:visibility="gone"/>
+            </FrameLayout>
+
+            <TextView
+                android:id="@+id/frameLabel"
+                style="@style/Text.LabelMedium"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:maxLines="1"
+                android:minWidth="56dp"
+                android:paddingStart="4dp"
+                android:paddingLeft="4dp"
+                android:paddingEnd="10dp"
+                android:paddingRight="10dp"
+                android:tag="mw_label"
+                android:text="@string/unknown"/>
+        </LinearLayout>
+
+        <!-- Нижняя капсула действий: Назад (слева) · Скорость · Обновить · Слои (справа) -->
+        <LinearLayout
+            android:id="@+id/mapHeader"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:elevation="10dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="5dp">
+
+            <TextView
+                android:id="@+id/btnBack"
+                style="@style/Widget.Button"
+                android:layout_width="@dimen/toolbar_btn_width"
+                android:layout_height="@dimen/toolbar_btn_height"
+                android:contentDescription="@string/back"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:minWidth="@dimen/toolbar_btn_width"
+                android:tag="mw_btn_tonal"
+                android:text="\u2039"
+                android:textSize="@dimen/toolbar_icon_glyph"/>
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1"/>
+
+            <TextView
+                android:id="@+id/btnSpeed"
+                style="@style/Widget.Button"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/toolbar_btn_height"
+                android:layout_marginStart="@dimen/toolbar_btn_gap"
+                android:layout_marginLeft="@dimen/toolbar_btn_gap"
+                android:contentDescription="@string/map_speed_cd"
+                android:maxLines="1"
+                android:minWidth="@dimen/toolbar_btn_width"
+                android:tag="mw_btn_tonal"/>
+
+            <TextView
+                android:id="@+id/btnRadar"
+                style="@style/Widget.Button"
+                android:layout_width="@dimen/toolbar_btn_width"
+                android:layout_height="@dimen/toolbar_btn_height"
+                android:layout_marginStart="@dimen/toolbar_btn_gap"
+                android:layout_marginLeft="@dimen/toolbar_btn_gap"
+                android:contentDescription="@string/map_refresh_cd"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:minWidth="@dimen/toolbar_btn_width"
+                android:tag="mw_btn_tonal"
+                android:text="⟳"
+                android:textSize="@dimen/toolbar_icon_glyph"/>
+
+            <TextView
+                android:id="@+id/btnLayers"
+                style="@style/Widget.Button"
+                android:layout_width="@dimen/toolbar_btn_width"
+                android:layout_height="@dimen/toolbar_btn_height"
+                android:layout_marginStart="@dimen/toolbar_btn_gap"
+                android:layout_marginLeft="@dimen/toolbar_btn_gap"
+                android:contentDescription="@string/layer_pick_title"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:minWidth="@dimen/toolbar_btn_width"
+                android:tag="mw_btn_tonal"
+                android:text="≡"
+                android:textSize="@dimen/toolbar_icon_glyph"/>
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

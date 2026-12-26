@@ -1,0 +1,14 @@
+signing/
+build/
+logs/
+*.apk
+*.tar.gz
+*.tgz
+*.keystore
+*.jks
+*.p12
+*.key
+*keypass*
+__pycache__/
+*.pyc
+.DS_Store

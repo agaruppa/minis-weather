@@ -1,0 +1,18 @@
+Minis Weather — an Android weather app with official Canadian data.
+
+Inside:
+• Current conditions, a 24-hour hourly chart and a 10-day outlook.
+• Official Environment and Climate Change Canada (ECCC) weather alerts with the full text.
+• Official Environment Canada forecast and current conditions, plus the Canadian AQHI air quality index.
+• A map with RainViewer precipitation radar and alert polygons.
+• Up to 5 saved cities plus your current location, with city search.
+• A home-screen widget: temperature, wind, precipitation, humidity, AQHI and an alert badge.
+• A "rain soon" notification.
+• 8 themes, automatic mode following the Minis Launcher theme, light and dark polarity.
+• Units: Canadian metric (default) or imperial (US).
+
+Alerts, the official forecast and AQHI cover Canada. The Open-Meteo forecast works worldwide.
+
+Data sources: Environment and Climate Change Canada (api.weather.gc.ca, GeoMet; Open Government Licence – Canada), Open-Meteo (CC BY 4.0), RainViewer, OpenStreetMap (© OpenStreetMap contributors, ODbL), Leaflet (BSD-2-Clause).
+
+No ads, no accounts. GPL-3.0-only.
