@@ -192,6 +192,9 @@ public class DailyView extends View {
         float probNeed = anyProb ? paint.measureText("100%") : 0f;
 
         DailyLayout.Box box = DailyLayout.compute(w, dp(1), dayNeed, probNeed, minNeed, maxNeed);
+        float secScale = Math.max(0.75f, box.scale);
+        float drawProbSize = probSize * secScale;
+        float drawTempSize = tempSize * secScale;
         float barH = dp(5) * s;
 
         // 1.0.12: подсветка нажатой строки — accent 12%, до отрисовки содержимого строк
@@ -230,10 +233,10 @@ public class DailyView extends View {
             // (иконка могла оставить Paint в режиме STROKE — текст рисуем заливкой)
             paint.setStyle(Paint.Style.FILL);
             if (d.probPrecip >= 20) {
-                paint.setTextSize(probSize);
+                paint.setTextSize(drawProbSize);
                 paint.setColor(palette.accent);
                 paint.setTextAlign(Paint.Align.RIGHT);
-                c.drawText(d.probPrecip + "%", box.probRight, cy + probSize * 0.36f, paint);
+                c.drawText(d.probPrecip + "%", box.probRight, cy + drawProbSize * 0.36f, paint);
             }
 
             // 5) полоса температур — между колонками min и max, с зазорами + точка текущей темп. сегодня
@@ -266,12 +269,12 @@ public class DailyView extends View {
             }
 
             // 6) температуры: min слева от полосы, max — у правого края, обе в своих колонках
-            paint.setTextSize(tempSize);
+            paint.setTextSize(drawTempSize);
             paint.setTextAlign(Paint.Align.RIGHT);
             paint.setColor(palette.muted);
-            c.drawText(Fmt.temp(d.tMin, units), box.minRight, cy + tempSize * 0.36f, paint);
+            c.drawText(Fmt.temp(d.tMin, units), box.minRight, cy + drawTempSize * 0.36f, paint);
             paint.setColor(palette.text);
-            c.drawText(Fmt.temp(d.tMax, units), box.maxRight, cy + tempSize * 0.36f, paint);
+            c.drawText(Fmt.temp(d.tMax, units), box.maxRight, cy + drawTempSize * 0.36f, paint);
         }
     }
 

@@ -229,9 +229,11 @@ public class MainActivity extends Activity {
             t.setFocusable(true);
             t.setMinHeight(Ui.dp(this, ButtonSpec.H_DP));
             t.setMinWidth(Ui.dp(this, ButtonSpec.H_DP));
-            int padH = Ui.dp(this, 18);
+            int padH = Math.max(Ui.dp(this, 10), Math.round(Ui.dp(this, 18) / Math.max(1f, Ui.fontScale(this))));
             t.setPadding(padH, 0, padH, 0);
             t.setGravity(Gravity.CENTER);
+            t.setSingleLine(true);
+            t.setEllipsize(android.text.TextUtils.TruncateAt.END);
             boolean active = i == 0;
             t.setSelected(active);
             t.setBackground(Ui.tabBg(palette, active, this));
@@ -386,6 +388,8 @@ public class MainActivity extends Activity {
     private TextView chip(String text, final String targetMetric) {
         TextView t = Ui.text(this, palette, 0, 13f, palette.text, false);
         t.setText(text);
+        t.setSingleLine(true);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         t.setGravity(Gravity.CENTER);
         t.setPadding(Ui.dp(this, 12), Ui.dp(this, 6), Ui.dp(this, 12), Ui.dp(this, 6));
         t.setBackground(Ui.round(palette.surfaceVariant, 999f, this));
@@ -506,6 +510,9 @@ public class MainActivity extends Activity {
             hero.addView(heroIcon, new LinearLayout.LayoutParams(heroSide, heroSide));
 
             TextView temp = Ui.text(this, palette, 0, 76f, palette.text, false);
+            float heroFs = Math.min(Math.max(1f, Ui.fontScale(this)), 1.22f);
+            temp.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.dp(this, 76f) * heroFs);
+            temp.setSingleLine(true);
             temp.setText(Fmt.temp(n.tempC, units));
             temp.setGravity(Gravity.CENTER);
             LinearLayout.LayoutParams tempLp = new LinearLayout.LayoutParams(
@@ -539,15 +546,18 @@ public class MainActivity extends Activity {
             head.addView(hl);
 
             // Кликабельные чипы-пилюли порывов и осадков (тап → сразу график)
+            boolean stackChips = Ui.fontScale(this) >= 1.25f;
             LinearLayout chips = new LinearLayout(this);
-            chips.setOrientation(LinearLayout.HORIZONTAL);
+            chips.setOrientation(stackChips ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
             chips.setGravity(Gravity.CENTER);
             chips.setPadding(0, Ui.dp(this, 10), 0, 0);
             chips.addView(chip(getString(R.string.chip_gust, Fmt.wind(n.gustKmh, units)),
-                    WeatherMetricChart.METRIC_WIND));
+                    WeatherMetricChart.METRIC_WIND), new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
             LinearLayout.LayoutParams gapLp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            gapLp.leftMargin = Ui.dp(this, 8);
+            if (stackChips) gapLp.topMargin = Ui.dp(this, 6);
+            else gapLp.leftMargin = Ui.dp(this, 8);
             chips.addView(chip(getString(R.string.chip_precip, Fmt.precip(n.precipMm, units)),
                     WeatherMetricChart.METRIC_PRECIP), gapLp);
             head.addView(chips);
@@ -680,9 +690,11 @@ public class MainActivity extends Activity {
     private LinearLayout buildHourlyConditionsCard(final String units) {
         LinearLayout card = Ui.card(this, palette);
 
+        float fs = Math.max(1f, Ui.fontScale(this));
+        boolean stackHdr = fs >= 1.2f;
         LinearLayout hdr = new LinearLayout(this);
-        hdr.setOrientation(LinearLayout.HORIZONTAL);
-        hdr.setGravity(Gravity.CENTER_VERTICAL);
+        hdr.setOrientation(stackHdr ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        hdr.setGravity(stackHdr ? Gravity.START : Gravity.CENTER_VERTICAL);
 
         LinearLayout titleCol = new LinearLayout(this);
         titleCol.setOrientation(LinearLayout.VERTICAL);
@@ -693,7 +705,12 @@ public class MainActivity extends Activity {
                 : getString(R.string.metric_temp) + " (" + Fmt.tempUnit(units) + ")"));
         titleCol.addView(hTitle);
         titleCol.addView(hSub);
-        hdr.addView(titleCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        if (stackHdr) {
+            hdr.addView(titleCol, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        } else {
+            hdr.addView(titleCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        }
 
         // 3-режимная капсула-переключатель (Темп. | Осадки | Ветер)
         LinearLayout pillGroup = new LinearLayout(this);
@@ -708,6 +725,8 @@ public class MainActivity extends Activity {
             final int m = i;
             boolean active = (hourlyMode == m);
             TextView seg = Ui.text(this, palette, modeRes[i], 12f, active ? activeInk : palette.muted, active);
+            seg.setSingleLine(true);
+            seg.setEllipsize(android.text.TextUtils.TruncateAt.END);
             seg.setPadding(Ui.dp(this, 10), Ui.dp(this, 6), Ui.dp(this, 10), Ui.dp(this, 6));
             seg.setGravity(Gravity.CENTER);
             if (active) seg.setBackground(Ui.round(palette.accent, 999f, this));
@@ -722,9 +741,21 @@ public class MainActivity extends Activity {
                     }
                 }
             });
-            pillGroup.addView(seg);
+            if (stackHdr) {
+                pillGroup.addView(seg, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            } else {
+                pillGroup.addView(seg, new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            }
         }
-        hdr.addView(pillGroup);
+        if (stackHdr) {
+            LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            plp.topMargin = Ui.dp(this, 10);
+            hdr.addView(pillGroup, plp);
+        } else {
+            hdr.addView(pillGroup);
+        }
         card.addView(hdr);
 
         // Горизонтальная лента 24 часов от текущего часа
@@ -748,20 +779,28 @@ public class MainActivity extends Activity {
                 : (hourlyMode == HOURLY_WIND ? WeatherMetricChart.METRIC_WIND : WeatherMetricChart.METRIC_TEMP);
 
         int ripple = (palette.accent & 0x00FFFFFF) | 0x22000000;
+        int colMinW = Math.round(Ui.dp(this, 56) * fs);
+        int colPadH = Ui.dp(this, 8);
+        int colPadV = Ui.dp(this, 6);
         for (int i = start; i < end; i++) {
             Models.HourPoint h = forecast.hourly[i];
             LinearLayout col = new LinearLayout(this);
             col.setOrientation(LinearLayout.VERTICAL);
             col.setGravity(Gravity.CENTER_HORIZONTAL);
-            col.setPadding(Ui.dp(this, 10), Ui.dp(this, 6), Ui.dp(this, 10), Ui.dp(this, 6));
-            col.setMinimumWidth(Ui.dp(this, 56));
+            col.setPadding(colPadH, colPadV, colPadH, colPadV);
+            col.setMinimumWidth(colMinW);
             col.setBackground(Ui.rippleBg(ripple, 0x00000000, 14f, this));
             col.setClickable(true);
             col.setFocusable(true);
 
+            LinearLayout.LayoutParams wrapLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+
             TextView tTime = Ui.text(this, palette, 0, 12.5f, i == start ? palette.text : palette.muted, i == start);
             tTime.setText(i == start ? getString(R.string.now) : Parse.hm(h.timeIso));
-            col.addView(tTime);
+            tTime.setSingleLine(true);
+            tTime.setGravity(Gravity.CENTER);
+            col.addView(tTime, wrapLp);
 
             if (hourlyMode == HOURLY_TEMP) {
                 ImageView ic = new ImageView(this);
@@ -772,25 +811,40 @@ public class MainActivity extends Activity {
 
                 TextView tVal = Ui.text(this, palette, 0, 15.5f, palette.text, true);
                 tVal.setText(Fmt.temp(h.tempC, units));
-                col.addView(tVal);
+                tVal.setSingleLine(true);
+                tVal.setGravity(Gravity.CENTER);
+                col.addView(tVal, new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             } else if (hourlyMode == HOURLY_PRECIP) {
                 TextView tProb = Ui.text(this, palette, 0, 12f, palette.precip, true);
                 tProb.setText(h.probPrecip + "%");
+                tProb.setSingleLine(true);
+                tProb.setGravity(Gravity.CENTER);
                 tProb.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 8));
-                col.addView(tProb);
+                col.addView(tProb, new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
                 TextView tVal = Ui.text(this, palette, 0, 14.5f, palette.text, true);
                 tVal.setText(Fmt.precip(h.precipMm, units));
-                col.addView(tVal);
+                tVal.setSingleLine(true);
+                tVal.setGravity(Gravity.CENTER);
+                col.addView(tVal, new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             } else {
                 TextView tDir = Ui.text(this, palette, 0, 13f, palette.accent, true);
                 tDir.setText(Fmt.compass(h.windDirDeg));
+                tDir.setSingleLine(true);
+                tDir.setGravity(Gravity.CENTER);
                 tDir.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 8));
-                col.addView(tDir);
+                col.addView(tDir, new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
                 TextView tVal = Ui.text(this, palette, 0, 14.5f, palette.text, true);
                 tVal.setText(String.valueOf(Math.round(Fmt.windValue(h.windKmh, units))));
-                col.addView(tVal);
+                tVal.setSingleLine(true);
+                tVal.setGravity(Gravity.CENTER);
+                col.addView(tVal, new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             }
 
             col.setOnClickListener(new View.OnClickListener() {
@@ -799,7 +853,8 @@ public class MainActivity extends Activity {
                     openMetricChart(targetMetric, 0);
                 }
             });
-            strip.addView(col);
+            strip.addView(col, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
         hsv.addView(strip);
         card.addView(hsv);

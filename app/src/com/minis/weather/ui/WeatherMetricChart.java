@@ -157,18 +157,6 @@ public class WeatherMetricChart extends View {
         boolean isWind = METRIC_WIND.equals(metric);
         boolean isPrecip = METRIC_PRECIP.equals(metric);
 
-        float fs = Math.max(1f, Ui.fontScale(ctx));
-        float rightAxisW = Ui.dp(ctx, 40) * fs;
-        float topArrowH = isWind ? Ui.dp(ctx, 26) : Ui.dp(ctx, 10);
-        float bottomAxisH = Ui.dp(ctx, 26) * fs;
-
-        plotLeft = Ui.dp(ctx, 8);
-        plotRight = w - rightAxisW;
-        plotTop = topArrowH;
-        plotBottom = h - bottomAxisH;
-        float plotW = Math.max(1f, plotRight - plotLeft);
-        float plotH = Math.max(1f, plotBottom - plotTop);
-
         // Вычисляем диапазон min..max
         double minV = Double.MAX_VALUE, maxV = -Double.MAX_VALUE;
         for (Models.HourPoint hp : hours) {
@@ -209,8 +197,25 @@ public class WeatherMetricChart extends View {
         float axisTextSz = Ui.sp(ctx, 11f);
         paint.setTextSize(axisTextSz);
 
-        // 1) Горизонтальная сетка и правая ось Y
+        float fs = Math.max(1f, Ui.fontScale(ctx));
+        float maxAxisLabelW = 0f;
         int ySteps = 4;
+        for (int s = 0; s <= ySteps; s++) {
+            double val = minV + (maxV - minV) * (s / (float) ySteps);
+            maxAxisLabelW = Math.max(maxAxisLabelW, paint.measureText(formatAxisVal(val)));
+        }
+        float rightAxisW = Math.max(Ui.dp(ctx, 40) * fs, maxAxisLabelW + Ui.dp(ctx, 10));
+        float topArrowH = isWind ? Ui.dp(ctx, 26) : Ui.dp(ctx, 10);
+        float bottomAxisH = Ui.dp(ctx, 26) * fs;
+
+        plotLeft = Ui.dp(ctx, 8);
+        plotRight = w - rightAxisW;
+        plotTop = topArrowH;
+        plotBottom = h - bottomAxisH;
+        float plotW = Math.max(1f, plotRight - plotLeft);
+        float plotH = Math.max(1f, plotBottom - plotTop);
+
+        // 1) Горизонтальная сетка и правая ось Y
         for (int s = 0; s <= ySteps; s++) {
             float frac = s / (float) ySteps;
             float y = plotBottom - frac * plotH;

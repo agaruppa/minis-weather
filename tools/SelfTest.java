@@ -1546,8 +1546,8 @@ System.out.println("== 19. A6: карта — резкие тайлы (retina / 
                 en2.contains("name=\"radar_speed\">Speed<") && ru2.contains("name=\"radar_speed\">Скорость<")
                         && mapSrc3.contains("R.string.radar_speed"));
         check("R16 1.0.10: версия не ниже 1.0.22 / versionCode 23",
-                read(new File(app, "version.txt")).contains("VERSION=1.0.25")
-                        && read(new File(app, "version.txt")).contains("VERSION_CODE=26"));
+                read(new File(app, "version.txt")).contains("VERSION=1.0.26")
+                        && read(new File(app, "version.txt")).contains("VERSION_CODE=27"));
 
         // ------------------------------------------------ 1.0.9: фон экранов из палитры
         System.out.println("== 27. 1.0.9: фон экранов из палитры, свежий снимок лончера, контраст виджета");
@@ -1713,8 +1713,8 @@ System.out.println("== 19. A6: карта — резкие тайлы (retina / 
         eq("Q13 1.0.10: мёртвые файлы со статикой удалены",
                 Integer.valueOf(deadOk10), Integer.valueOf(dead10.length));
         check("Q14 1.0.11: версия 1.0.22 / versionCode 23",
-                read(new File(app, "version.txt")).contains("VERSION=1.0.25")
-                        && read(new File(app, "version.txt")).contains("VERSION_CODE=26"));
+                read(new File(app, "version.txt")).contains("VERSION=1.0.26")
+                        && read(new File(app, "version.txt")).contains("VERSION_CODE=27"));
 
         System.out.println("== 24. 1.0.11: тема «как в лончере», контраст, виджет, карта без мерцания");
         String man11 = read(new File(app, "AndroidManifest.xml"));
@@ -1723,8 +1723,8 @@ System.out.println("== 19. A6: карта — резкие тайлы (retina / 
                 man11.contains("<queries>")
                         && man11.contains("<provider android:authorities=\"io.github.agaruppa.minislauncher.theme\" />"));
         check("T2 1.0.11: манифест 1.0.22 / versionCode 23",
-                man11.contains("android:versionCode=\"26\"")
-                        && man11.contains("android:versionName=\"1.0.25\""));
+                man11.contains("android:versionCode=\"27\"")
+                        && man11.contains("android:versionName=\"1.0.26\""));
         String tm11 = read(new File(src, "com/minis/weather/theme/ThemeManager.java"));
         String app11 = read(new File(src, "com/minis/weather/App.java"));
         check("T3 1.0.11: колонка textColor провайдера распознаётся (textcolor после toLowerCase)",
@@ -2242,10 +2242,10 @@ System.out.println("== 19. A6: карта — резкие тайлы (retina / 
                         && ww14.contains("rv.setOnClickPendingIntent(R.id.gear, tapSettings);")
                         && read(new File(src, "com/minis/weather/MainActivity.java")).contains("DayActivity.EXTRA_DATE"));
         check("S12 1.0.14: версия 1.0.22 / versionCode 23 (version.txt и манифест)",
-                read(new File(app, "version.txt")).contains("VERSION=1.0.25")
-                        && read(new File(app, "version.txt")).contains("VERSION_CODE=26")
-                        && man14.contains("android:versionCode=\"26\"")
-                        && man14.contains("android:versionName=\"1.0.25\""));
+                read(new File(app, "version.txt")).contains("VERSION=1.0.26")
+                        && read(new File(app, "version.txt")).contains("VERSION_CODE=27")
+                        && man14.contains("android:versionCode=\"27\"")
+                        && man14.contains("android:versionName=\"1.0.26\""));
 
         // --- 33.5 1.0.14: нормализация PNG-глифов (облако не вдвое меньше солнца)
         String gen14 = read(new File(new File(root, "tools"), "make_cond_icons.py"));
@@ -2397,7 +2397,7 @@ System.out.println("== 19. A6: карта — резкие тайлы (retina / 
                         && tsh.contains("exit 1"));
         String httpSrc = read(new File(src, "com/minis/weather/data/Http.java"));
         check("S26 1.0.15: осмысленный User-Agent с версией (политика GeoMet; 1.0.19: версия в UA поднята)",
-                httpSrc.contains("MinisWeather/1.0.25") && httpSrc.contains("public static int maxAgeOf("));
+                httpSrc.contains("MinisWeather/1.0.26") && httpSrc.contains("public static int maxAgeOf("));
         String mapSrc15 = read(new File(src, "com/minis/weather/MapActivity.java"));
         String storeSrc15 = read(new File(src, "com/minis/weather/data/Store.java"));
         String settingsSrc15 = read(new File(src, "com/minis/weather/SettingsActivity.java"));
@@ -2406,10 +2406,10 @@ System.out.println("== 19. A6: карта — резкие тайлы (retina / 
                         && mapSrc15.contains("Fetchers.geometRadarCached(store)")
                         && mapSrc15.contains("evalRadarReload()"));
         check("S28 1.0.15: версия 1.0.22 / versionCode 23 в version.txt и манифесте",
-                read(new File(app, "version.txt")).contains("VERSION=1.0.25")
-                        && read(new File(app, "version.txt")).contains("VERSION_CODE=26")
-                        && read(new File(app, "AndroidManifest.xml")).contains("versionName=\"1.0.25\"")
-                        && read(new File(app, "AndroidManifest.xml")).contains("versionCode=\"26\""));
+                read(new File(app, "version.txt")).contains("VERSION=1.0.26")
+                        && read(new File(app, "version.txt")).contains("VERSION_CODE=27")
+                        && read(new File(app, "AndroidManifest.xml")).contains("versionName=\"1.0.26\"")
+                        && read(new File(app, "AndroidManifest.xml")).contains("versionCode=\"27\""));
         check("S29 1.0.15: README описывает 1.0.15 и модуль радара",
                 read(new File("README.md")).contains("1.0.15")
                         && read(new File("README.md")).contains("com.minis.weather.radar"));
@@ -3089,12 +3089,12 @@ System.out.println("== 19. A6: карта — резкие тайлы (retina / 
 
         // версия, строки, разрешения
         check("W14 1.0.18: версия 1.0.22 / versionCode 23 в version.txt, манифесте и User-Agent",
-                read(new File(app, "version.txt")).contains("VERSION=1.0.25")
-                        && read(new File(app, "version.txt")).contains("VERSION_CODE=26")
-                        && man18.contains("android:versionName=\"1.0.25\"")
-                        && man18.contains("android:versionCode=\"26\"")
+                read(new File(app, "version.txt")).contains("VERSION=1.0.26")
+                        && read(new File(app, "version.txt")).contains("VERSION_CODE=27")
+                        && man18.contains("android:versionName=\"1.0.26\"")
+                        && man18.contains("android:versionCode=\"27\"")
                         && read(new File(src, "com/minis/weather/data/Http.java"))
-                        .contains("MinisWeather/1.0.25"));
+                        .contains("MinisWeather/1.0.26"));
         check("W15 1.0.18: новых разрешений в манифесте нет — тот же набор из пяти",
                 man18.contains("<uses-permission android:name=\"android.permission.INTERNET\" />")
                         && man18.contains("ACCESS_NETWORK_STATE")
@@ -3229,10 +3229,10 @@ System.out.println("== 19. A6: карта — резкие тайлы (retina / 
         }
         eq("X10 1.0.19: исходный набор владельца лежит в tools/icons-manila2 (20 PNG 256x256)",
                 Integer.valueOf(srcIcons19), Integer.valueOf(20));
-        check("X11 1.0.22: UA и версия подняты — MinisWeather/1.0.25, version.txt 1.0.22/23, манифест 23",
-                http19.contains("MinisWeather/1.0.25")
-                        && read(new File(app, "version.txt")).contains("VERSION=1.0.25")
-                        && read(new File(app, "AndroidManifest.xml")).contains("android:versionCode=\"26\""));
+        check("X11 1.0.22: UA и версия подняты — MinisWeather/1.0.26, version.txt 1.0.22/23, манифест 23",
+                http19.contains("MinisWeather/1.0.26")
+                        && read(new File(app, "version.txt")).contains("VERSION=1.0.26")
+                        && read(new File(app, "AndroidManifest.xml")).contains("android:versionCode=\"27\""));
         check("X12 1.0.19: README описывает 1.0.19 (новый набор значков, виджет на PNG, ночные значки)",
                 rd19.contains("### Изменения 1.0.19 (versionCode 20)")
                         && rd19.contains("icons-manila2") && rd19.contains("cond_clear_night")
@@ -3515,12 +3515,12 @@ System.out.println("== 19. A6: карта — резкие тайлы (retina / 
                         && read(new File(app, ".." + java.io.File.separator + "README.md")).contains("flatPanel"));
 
         check("Z12 1.0.22: версия 1.0.22 / versionCode 23 (манифест, version.txt, UA)",
-                read(new File(app, "version.txt")).contains("VERSION=1.0.25")
-                        && read(new File(app, "version.txt")).contains("VERSION_CODE=26")
-                        && read(new File(app, "AndroidManifest.xml")).contains("android:versionCode=\"26\"")
-                        && read(new File(app, "AndroidManifest.xml")).contains("android:versionName=\"1.0.25\"")
+                read(new File(app, "version.txt")).contains("VERSION=1.0.26")
+                        && read(new File(app, "version.txt")).contains("VERSION_CODE=27")
+                        && read(new File(app, "AndroidManifest.xml")).contains("android:versionCode=\"27\"")
+                        && read(new File(app, "AndroidManifest.xml")).contains("android:versionName=\"1.0.26\"")
                         && read(new File(src, "com/minis/weather/data/Http.java"))
-                                .contains("MinisWeather/1.0.25"));
+                                .contains("MinisWeather/1.0.26"));
 
         // ------------------------------------------------ 1.0.21: иконки и озвучка (№7, №21, №22)
         check("Z13 1.0.21: hero-иконка дня — тот же PNG-набор cond_*, что на главной и в виджете "
@@ -3582,11 +3582,11 @@ System.out.println("== 19. A6: карта — резкие тайлы (retina / 
                         && Math.abs(WidgetIcon.scale(250) - 2.5f) < 0.001f
                         && WidgetIcon.clampSize(1000) == 250);
         check("W7 1.0.22: версия 1.0.22 / versionCode 23 и README описывает 1.0.22",
-                read(new File(app, "version.txt")).contains("VERSION=1.0.25")
-                        && read(new File(app, "version.txt")).contains("VERSION_CODE=26")
-                        && read(new File(app, "AndroidManifest.xml")).contains("android:versionCode=\"26\"")
-                        && read(new File(app, "AndroidManifest.xml")).contains("android:versionName=\"1.0.25\"")
-                        && read(new File(src, "com/minis/weather/data/Http.java")).contains("MinisWeather/1.0.25")
+                read(new File(app, "version.txt")).contains("VERSION=1.0.26")
+                        && read(new File(app, "version.txt")).contains("VERSION_CODE=27")
+                        && read(new File(app, "AndroidManifest.xml")).contains("android:versionCode=\"27\"")
+                        && read(new File(app, "AndroidManifest.xml")).contains("android:versionName=\"1.0.26\"")
+                        && read(new File(src, "com/minis/weather/data/Http.java")).contains("MinisWeather/1.0.26")
                         && rd22.contains("### Изменения 1.0.22 (versionCode 23)"));
 
         // ------------------------------------------------ аудит-фиксы (надёжность, карта, виджет, кэш)

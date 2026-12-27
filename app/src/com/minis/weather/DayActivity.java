@@ -323,6 +323,9 @@ public class DayActivity extends Activity {
         int activeInk = Contrast.pickInk(palette.accent);
         int ripple = (palette.accent & 0x00FFFFFF) | 0x26000000;
 
+        float fs = Math.max(1f, Ui.fontScale(this));
+        int itemMinW = Math.round(Ui.dp(this, 48) * fs);
+        int circ = Math.round(Ui.dp(this, 36) * Math.min(fs, 1.35f));
         for (int i = 0; i < forecast.daily.length; i++) {
             final int idx = i;
             Models.DayPoint d = forecast.daily[i];
@@ -344,16 +347,19 @@ public class DayActivity extends Activity {
             item.setBackground(Ui.rippleBg(ripple, 0x00000000, 14f, this));
             item.setClickable(true);
             item.setFocusable(true);
-            item.setMinimumWidth(Ui.dp(this, 48));
+            item.setMinimumWidth(itemMinW);
 
             TextView tvDow = Ui.text(this, palette, 0, 11.5f, palette.muted, true);
             tvDow.setText(dow);
-            item.addView(tvDow);
+            tvDow.setSingleLine(true);
+            tvDow.setGravity(Gravity.CENTER);
+            item.addView(tvDow, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
             TextView tvNum = Ui.text(this, palette, 0, 15.5f, sel ? activeInk : palette.text, sel);
             tvNum.setText(dayNum);
+            tvNum.setSingleLine(true);
             tvNum.setGravity(Gravity.CENTER);
-            int circ = Ui.dp(this, 36);
             if (sel) tvNum.setBackground(Ui.circleBadge(palette.accent));
             LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(circ, circ);
             nlp.topMargin = Ui.dp(this, 4);
@@ -368,7 +374,8 @@ public class DayActivity extends Activity {
                     }
                 }
             });
-            row.addView(item);
+            row.addView(item, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
         hsv.addView(row);
         return hsv;

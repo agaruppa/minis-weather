@@ -33,7 +33,10 @@ Builds:
   - versionName: "1.0.25"
     versionCode: 26
     commit: v1.0.25
+  - versionName: "1.0.26"
+    versionCode: 27
+    commit: v1.0.26
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^v[0-9]+\.[0-9]+\.[0-9]+$
-CurrentVersion: "1.0.25"
-CurrentVersionCode: 26
+CurrentVersion: "1.0.26"
+CurrentVersionCode: 27

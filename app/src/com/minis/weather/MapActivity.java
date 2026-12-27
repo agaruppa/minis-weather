@@ -293,9 +293,10 @@ public class MapActivity extends Activity {
         // 1.0.10: скорость анимации радара — компактная кнопка в углу карты (текущая
         // скорость на подписи) + диалог выбора 0.5x | 1x | 1.5x | 2x. Постоянной строки
         // скорости над картой больше нет: она налезала на атрибуцию Leaflet/ECCC.
-        // 1.0.16: кнопка обновления радара — квадратная кнопка-иконка 48×48dp по общей
-        // системе кнопок (TONAL + рябь), глиф ⟳ крупным кеглем, а не мелкий значок 14sp
+        // 1.0.16: кнопка обновления радара — плоская круглая кнопка 44×44dp через Buttons.applyToolbar,
+        // а поверх ставим векторную иконку ic_refresh строго по центру подложки (глиф ⟳ в шрифтах асимметричен).
         styleIconButton((TextView) findViewById(R.id.btnRadar), ICON_GLYPH_SP);
+        applyVectorIcon((TextView) findViewById(R.id.btnRadar), R.drawable.ic_refresh);
         // 1.0.20: слои (≡) — та же плоская кнопка 44dp и тот же кегль глифа
         styleIconButton((TextView) findViewById(R.id.btnLayers), ICON_GLYPH_SP);
         // 1.0.20: «Назад» — слева, рядом с заголовком Radar; плоская кнопка 44dp, глиф ‹ 24sp
@@ -477,14 +478,30 @@ public class MapActivity extends Activity {
     }
 
     /**
-     * 1.0.20: кнопка-иконка тулбара (⟳, ≡, ±, «Назад») — плоская кнопка по системе
-     * Buttons.applyToolbar: высота 44dp, радиус 12dp, заливка чуть светлее панели,
-     * без обводки и без elevation, глиф 24sp по центру (ТЗ 1, решение владельца 3а).
+     * 1.0.20: кнопка-иконка тулбара (≡, ±, «Назад») — плоская кнопка по системе
+     * Buttons.applyToolbar: высота 44dp, радиус 999dp, глиф в dp (не зависит от fontScale),
+     * чтобы символы-иконки не распирало при увеличенном системном/приложенческом шрифте.
      */
-    private void styleIconButton(TextView v, float glyphSp) {
+    private void styleIconButton(TextView v, float glyphDp) {
         if (v == null) return;
         Buttons.applyToolbar(v, palette, false);
-        v.setTextSize(glyphSp);
+        v.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, glyphDp);
+        v.setIncludeFontPadding(false);
+    }
+
+    /** Ставит векторную иконку строго по центру круглой кнопки тулбара. */
+    private void applyVectorIcon(TextView v, int drawableRes) {
+        if (v == null) return;
+        v.setText("");
+        v.setGravity(Gravity.CENTER);
+        int iconPx = Ui.dp(this, 22);
+        int btnPx = Ui.dp(this, ButtonSpec.TOOLBAR_ICON_DP);
+        int inset = Math.max(0, (btnPx - iconPx) / 2);
+        android.graphics.drawable.Drawable ic = getResources().getDrawable(drawableRes, getTheme()).mutate();
+        ic.setColorFilter(ButtonSpec.toolbarTextColor(palette), android.graphics.PorterDuff.Mode.SRC_IN);
+        ic.setBounds(0, 0, iconPx, iconPx);
+        v.setPadding(inset, 0, inset, 0);
+        v.setCompoundDrawables(ic, null, null, null);
     }
 
     /** 1.0.16: подпись слоя на кнопке — имя текущего слоя. */
