@@ -29,6 +29,17 @@ public final class Ui {
                 c.getResources().getDisplayMetrics()));
     }
 
+    public static float sp(Context c, float v) {
+        return TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, v,
+                c.getResources().getDisplayMetrics());
+    }
+
+    public static float fontScale(Context c) {
+        if (c == null || c.getResources() == null) return 1f;
+        float fs = c.getResources().getConfiguration().fontScale;
+        return fs > 0f ? fs : 1f;
+    }
+
     public static GradientDrawable round(int color, float radiusDp, Context c) {
         GradientDrawable g = new GradientDrawable();
         g.setShape(GradientDrawable.RECTANGLE);

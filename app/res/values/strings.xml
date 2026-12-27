@@ -346,7 +346,7 @@
     <string name="cat_widget_sub">Preview, fields, font, size and icon</string>
     <string name="cat_map_sub">Radar coverage outline and map display</string>
     <string name="cat_roof_sub">Wind and rain thresholds, rain alert</string>
-    <string name="cat_theme_sub">Fullscreen, theme, polarity and rounding</string>
+    <string name="cat_theme_sub">Fullscreen, theme, text size and rounding</string>
     <string name="cat_network_sub">Refresh interval, cache, diagnostics and reset</string>
     <string name="cat_about_sub">Version %1$s, data sources and license</string>
     <string name="theme_mode_title">Theme mode</string>
@@ -405,4 +405,9 @@
     <string name="about_dev">Developer: agaruppa</string>
     <string name="about_repo_github">Source code on GitHub (agaruppa/minis-weather)</string>
     <string name="about_repo_fdroid">F-Droid repository (agaruppa.github.io/fdroid)</string>
+    <string name="app_font_section">Font</string>
+    <string name="app_font_size_title">Text size</string>
+    <string name="app_font_size_hint">App interface font scale (does not affect the widget)</string>
+    <string name="app_font_size_value">%1$d %%</string>
+    <string name="app_font_sample">Now +12°, partly cloudy</string>
 </resources>

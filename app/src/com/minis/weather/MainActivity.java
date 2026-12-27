@@ -71,6 +71,7 @@ public class MainActivity extends Activity {
     private TextView navFab;
     private TextView tabCollapse;
     private boolean appliedFullscreen;
+    private int appliedFontScale;
     private boolean navExpanded;
     private int lastScrollY;
     private int hourlyMode = HOURLY_TEMP;
@@ -88,6 +89,11 @@ public class MainActivity extends Activity {
     private TextView refreshHint;
 
     @Override
+    protected void attachBaseContext(android.content.Context newBase) {
+        super.attachBaseContext(AppFont.wrapContext(newBase));
+    }
+
+    @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         store = new Store(this);
@@ -98,6 +104,7 @@ public class MainActivity extends Activity {
         content = findViewById(R.id.content);
         Ui.applyWindow(this, palette);
         appliedFullscreen = store.fullscreen();
+        appliedFontScale = store.appFontScale();
         Ui.applyInsets(findViewById(R.id.scroll), Ui.EDGE_TOP | Ui.EDGE_BOTTOM);
         Ui.applyInsets(findViewById(R.id.navOverlay), Ui.EDGE_BOTTOM);
         Ui.applyInsets(findViewById(R.id.refreshHint), Ui.EDGE_TOP);
@@ -197,7 +204,8 @@ public class MainActivity extends Activity {
         super.onResume();
         Palette p = ThemeManager.resolve(this, store);
         if (p.bg != palette.bg || p.accent != palette.accent || p.dark != palette.dark
-                || store.fullscreen() != appliedFullscreen) {
+                || store.fullscreen() != appliedFullscreen
+                || store.appFontScale() != appliedFontScale) {
             recreate();
             return;
         }
@@ -609,9 +617,10 @@ public class MainActivity extends Activity {
                 openMetricChart(WeatherMetricChart.METRIC_TEMP, index);
             }
         });
+        int dayRowH = Math.round(Ui.dimPx(this, R.dimen.day_row_min_height) * Math.max(1f, Ui.fontScale(this)));
         dailyCard.addView(daily, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
-                Ui.dimPx(this, R.dimen.day_row_min_height) * Math.max(1, forecast.daily.length)));
+                dayRowH * Math.max(1, forecast.daily.length)));
         content.addView(dailyCard, cardLp(cardGap));
 
         // ---------- 4. Быстрая карточка карты/радара (как Wind Map bar в Apple Weather) ----------

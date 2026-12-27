@@ -163,9 +163,15 @@ public class MapActivity extends Activity {
         return skinKey(palette);
     }
 
+    @Override
+    protected void attachBaseContext(android.content.Context newBase) {
+        super.attachBaseContext(com.minis.weather.theme.AppFont.wrapContext(newBase));
+    }
+
     private String skinKey(Palette p) {
+        int fScale = store != null ? store.appFontScale() : com.minis.weather.theme.FontRules.SCALE_DEFAULT;
         return p.bg + "/" + p.surface + "/" + p.accent + "/" + p.text
-                + "/" + com.minis.weather.ui.Radii.buttonDp();
+                + "/" + com.minis.weather.ui.Radii.buttonDp() + "/" + fScale;
     }
 
     /** 1.0.24: уровень порога радара, с которым карта открыта (смена в настройках → перерисовка). */

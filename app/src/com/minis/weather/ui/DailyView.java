@@ -140,7 +140,7 @@ public class DailyView extends View {
 
     @Override
     protected void onMeasure(int wSpec, int hSpec) {
-        int rowH = Ui.dp(getContext(), 40);
+        int rowH = Math.round(Ui.dp(getContext(), 40) * Math.max(1f, Ui.fontScale(getContext())));
         setMeasuredDimension(resolveSize(Ui.dp(getContext(), 320), wSpec),
                 resolveSize(rowH * Math.max(1, days.length), hSpec));
     }
@@ -167,9 +167,9 @@ public class DailyView extends View {
         SimpleDateFormat out = new SimpleDateFormat("EEE", Locale.getDefault());
 
         float s = Math.min(1f, w / dp(304));
-        float labelSize = dp(12.5f) * s;
-        float tempSize = dp(13) * s;
-        float probSize = dp(11) * s;
+        float labelSize = Ui.sp(getContext(), 12.5f) * s;
+        float tempSize = Ui.sp(getContext(), 13f) * s;
+        float probSize = Ui.sp(getContext(), 11f) * s;
         paint.setTypeface(AppFont.typeface(getContext()));
 
         // 1) измеряем тексты — от них зависят ширины колонок

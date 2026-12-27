@@ -337,7 +337,7 @@
     <string name="cat_widget_sub">Предпросмотр, поля, шрифт, размер и иконка</string>
     <string name="cat_map_sub">Контур покрытия и отображение радара</string>
     <string name="cat_roof_sub">Пороги ветра и осадков, уведомление о дожде</string>
-    <string name="cat_theme_sub">Полноэкранный режим, тема, полярность и скругление</string>
+    <string name="cat_theme_sub">Полноэкранный режим, тема, размер текста и скругление</string>
     <string name="cat_network_sub">Интервал обновления, кэш, диагностика и сброс</string>
     <string name="cat_about_sub">Версия %1$s, источники данных и лицензия</string>
     <string name="theme_mode_title">Режим темы</string>
@@ -396,4 +396,9 @@
     <string name="about_dev">Разработчик: agaruppa</string>
     <string name="about_repo_github">Исходный код на GitHub (agaruppa/minis-weather)</string>
     <string name="about_repo_fdroid">Репозиторий F-Droid (agaruppa.github.io/fdroid)</string>
+    <string name="app_font_section">Шрифт</string>
+    <string name="app_font_size_title">Размер текста</string>
+    <string name="app_font_size_hint">Масштаб шрифта в приложении (на виджет не влияет)</string>
+    <string name="app_font_size_value">%1$d %%</string>
+    <string name="app_font_sample">Сейчас +12°, переменная облачность</string>
 </resources>

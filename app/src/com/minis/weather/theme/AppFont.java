@@ -2,6 +2,8 @@ package com.minis.weather.theme;
 
 import android.content.ContentResolver;
 import android.content.Context;
+import android.content.SharedPreferences;
+import android.content.res.Configuration;
 import android.database.ContentObserver;
 import android.database.Cursor;
 import android.graphics.Typeface;
@@ -413,6 +415,27 @@ public final class AppFont {
     }
 
     // ------------------------------------------------------------------ применение к текстам
+
+    /**
+     * Обёртка контекста Activity для масштаба шрифта приложения (вызывается из attachBaseContext).
+     * Умножает системный fontScale на выбранный пользователем коэффициент (0.80..1.50).
+     * На виджет не влияет: виджет использует Application context и свой отдельный размер w_size.
+     */
+    public static Context wrapContext(Context base) {
+        if (base == null) return null;
+        try {
+            SharedPreferences sp = base.getSharedPreferences(Store.PREF, Context.MODE_PRIVATE);
+            int pct = FontRules.clampScale(sp.getInt(Store.K_APP_FONT_SCALE, FontRules.SCALE_DEFAULT));
+            float mult = FontRules.scaleFactor(pct);
+            if (Math.abs(mult - 1f) < 0.001f) return base;
+            Configuration cfg = new Configuration(base.getResources().getConfiguration());
+            float cur = cfg.fontScale > 0f ? cfg.fontScale : 1f;
+            cfg.fontScale = cur * mult;
+            return base.createConfigurationContext(cfg);
+        } catch (Throwable t) {
+            return base;
+        }
+    }
 
     /** Проставить гарнитуру всем TextView в дереве (стиль bold/italic сохраняется). */
     public static void applyAll(View root) {

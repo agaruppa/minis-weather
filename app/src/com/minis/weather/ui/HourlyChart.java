@@ -75,7 +75,7 @@ public class HourlyChart extends View {
 
     @Override
     protected void onMeasure(int wSpec, int hSpec) {
-        int h = Ui.dp(getContext(), 168);
+        int h = Math.round(Ui.dp(getContext(), 168) * Math.max(1f, Ui.fontScale(getContext())));
         setMeasuredDimension(resolveSize(Ui.dp(getContext(), 320), wSpec), resolveSize(h, hSpec));
     }
 
@@ -84,8 +84,9 @@ public class HourlyChart extends View {
         float w = getWidth(), h = getHeight();
         if (hours.length == 0) return;
         paint.setTypeface(AppFont.typeface(getContext()));
-        float padTop = Ui.dp(getContext(), 44);
-        float padBottom = Ui.dp(getContext(), 34);
+        float fs = Math.max(1f, Ui.fontScale(getContext()));
+        float padTop = Ui.dp(getContext(), 44) * fs;
+        float padBottom = Ui.dp(getContext(), 34) * fs;
         float plotH = h - padTop - padBottom;
         float colW = w / hours.length;
 

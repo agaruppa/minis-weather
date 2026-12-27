@@ -69,6 +69,8 @@ public final class Store {
     public static final String K_WICON_ALPHA = "w_icon_alpha";
     /** Единый стиль Minis: полноэкранный режим (скрывать системные панели, сворачивать нижнюю капсулу). */
     public static final String K_FULLSCREEN = "fullscreen";
+    /** Масштаб шрифта интерфейса приложения, % (80..150, шаг 5, дефолт 100). */
+    public static final String K_APP_FONT_SCALE = "app_font_scale";
 
     private final Context ctx;
     private final SharedPreferences sp;
@@ -258,6 +260,17 @@ public final class Store {
 
     public void setFullscreen(boolean enabled) {
         sp.edit().putBoolean(K_FULLSCREEN, enabled).apply();
+    }
+
+    /** Масштаб шрифта интерфейса приложения, % (80..150, дефолт 100). */
+    public int appFontScale() {
+        return com.minis.weather.theme.FontRules.clampScale(
+                sp.getInt(K_APP_FONT_SCALE, com.minis.weather.theme.FontRules.SCALE_DEFAULT));
+    }
+
+    public void setAppFontScale(int pct) {
+        sp.edit().putInt(K_APP_FONT_SCALE,
+                com.minis.weather.theme.FontRules.clampScale(pct)).apply();
     }
 
     /** Скорость анимации радара, проценты: 50|100|150|200, по умолчанию 100. */

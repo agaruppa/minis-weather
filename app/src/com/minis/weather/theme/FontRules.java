@@ -35,7 +35,29 @@ public final class FontRules {
     /** Скачать TTF из провайдера. */
     public static final int ACT_DOWNLOAD = 2;
 
+    /** Масштаб шрифта интерфейса приложения, % (80..150, шаг 5, дефолт 100). */
+    public static final int SCALE_MIN = 80;
+    public static final int SCALE_MAX = 150;
+    public static final int SCALE_STEP = 5;
+    public static final int SCALE_DEFAULT = 100;
+
     private FontRules() {
+    }
+
+    /** Ограничить масштаб шрифта приложения в [80..150] с шагом 5%. */
+    public static int clampScale(int pct) {
+        if (pct < SCALE_MIN) return SCALE_MIN;
+        if (pct > SCALE_MAX) return SCALE_MAX;
+        int offset = pct - SCALE_MIN;
+        int snapped = SCALE_MIN + Math.round(offset / (float) SCALE_STEP) * SCALE_STEP;
+        if (snapped < SCALE_MIN) return SCALE_MIN;
+        if (snapped > SCALE_MAX) return SCALE_MAX;
+        return snapped;
+    }
+
+    /** Коэффициент масштабирования шрифта приложения (0.80f..1.50f). */
+    public static float scaleFactor(int pct) {
+        return clampScale(pct) / 100f;
     }
 
     public static String normHash(String h) {

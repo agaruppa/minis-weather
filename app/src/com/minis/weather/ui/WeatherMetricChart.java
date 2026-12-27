@@ -157,9 +157,10 @@ public class WeatherMetricChart extends View {
         boolean isWind = METRIC_WIND.equals(metric);
         boolean isPrecip = METRIC_PRECIP.equals(metric);
 
-        float rightAxisW = Ui.dp(ctx, 40);
+        float fs = Math.max(1f, Ui.fontScale(ctx));
+        float rightAxisW = Ui.dp(ctx, 40) * fs;
         float topArrowH = isWind ? Ui.dp(ctx, 26) : Ui.dp(ctx, 10);
-        float bottomAxisH = Ui.dp(ctx, 26);
+        float bottomAxisH = Ui.dp(ctx, 26) * fs;
 
         plotLeft = Ui.dp(ctx, 8);
         plotRight = w - rightAxisW;
@@ -205,7 +206,7 @@ public class WeatherMetricChart extends View {
 
         int gridColor = (palette.muted & 0x00FFFFFF) | 0x33000000;
         paint.setTypeface(AppFont.typeface(ctx));
-        float axisTextSz = Ui.dp(ctx, 11f);
+        float axisTextSz = Ui.sp(ctx, 11f);
         paint.setTextSize(axisTextSz);
 
         // 1) Горизонтальная сетка и правая ось Y

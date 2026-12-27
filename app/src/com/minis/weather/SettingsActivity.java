@@ -30,6 +30,7 @@ import com.minis.weather.notify.Schedule;
 import com.minis.weather.roof.RoofWindow;
 import com.minis.weather.theme.AlertColors;
 import com.minis.weather.theme.AppFont;
+import com.minis.weather.theme.FontRules;
 import com.minis.weather.theme.Palette;
 import com.minis.weather.theme.ThemeManager;
 import com.minis.weather.theme.ThemeRules;
@@ -85,6 +86,11 @@ public class SettingsActivity extends Activity {
     private LinearLayout curCard;
     /** Строка с рябью без своей заливки — фон даёт экран. */
     private static final int ROW_FILL_NONE = 0;
+
+    @Override
+    protected void attachBaseContext(android.content.Context newBase) {
+        super.attachBaseContext(AppFont.wrapContext(newBase));
+    }
 
     @Override
     protected void onCreate(Bundle b) {
@@ -713,6 +719,50 @@ public class SettingsActivity extends Activity {
                     }
                 });
 
+        addSectionDivider(c, R.string.app_font_section);
+
+        int curFontScale = store.appFontScale();
+        Row fontRow = rowHolder(0, getString(R.string.app_font_size_title),
+                getString(R.string.app_font_size_hint));
+        final TextView fontValue = controlValue(fontRow);
+        fontValue.setText(getString(R.string.app_font_size_value, curFontScale));
+        c.addView(fontRow.view);
+
+        final android.util.DisplayMetrics appDm =
+                getApplicationContext().getResources().getDisplayMetrics();
+        final TextView fontSample = Ui.text(this, palette, R.string.app_font_sample, 15f, palette.text, false);
+        fontSample.setBackground(Ui.round(palette.surface, 14f, this));
+        int fsPadH = Ui.dp(this, 14);
+        int fsPadV = Ui.dp(this, 10);
+        fontSample.setPadding(fsPadH, fsPadV, fsPadH, fsPadV);
+        fontSample.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,
+                android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP,
+                        15f * FontRules.scaleFactor(curFontScale), appDm));
+        c.addView(fontSample, Ui.lpMargins(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 0, Ui.dp(this, 4), 0, Ui.dp(this, 4)));
+
+        final M3Slider fontSlider = new M3Slider(this, palette);
+        fontSlider.setRange(FontRules.SCALE_MIN, FontRules.SCALE_MAX, FontRules.SCALE_STEP);
+        fontSlider.setValue(curFontScale);
+        fontSlider.setListener(new M3Slider.Listener() {
+            @Override
+            public void onValueChanged(int value) {
+                fontValue.setText(getString(R.string.app_font_size_value, value));
+                fontSample.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,
+                        android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP,
+                                15f * FontRules.scaleFactor(value), appDm));
+            }
+
+            @Override
+            public void onValueSettled(int value) {
+                if (value != store.appFontScale()) {
+                    store.setAppFontScale(value);
+                    recreate();
+                }
+            }
+        });
+        addSlider(c, fontSlider);
+
         addSectionDivider(c, R.string.btn_radius_title);
 
         Row radiusRow = rowHolder(0, getString(R.string.btn_radius_title), getString(R.string.btn_radius_hint));
@@ -1182,8 +1232,12 @@ public class SettingsActivity extends Activity {
             previewCond.setTranslationX(-iconOutX);
             previewCond.setTranslationY(-iconOutY);
         }
+        android.util.DisplayMetrics widgetDm =
+                getApplicationContext().getResources().getDisplayMetrics();
         if (previewAlert != null) {
-            previewAlert.setTextSize(10f * iconScale);
+            previewAlert.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,
+                    android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP,
+                            10f * iconScale, widgetDm));
             previewAlert.setTranslationX(-iconOutX);
             previewAlert.setTranslationY(-iconOutY);
         }
@@ -1195,7 +1249,9 @@ public class SettingsActivity extends Activity {
             previewLine.setPadding(0, 0, 0, 0);
             previewLine.setTranslationX(Ui.dp(this, textShift));
         }
-        previewLine.setTextSize(store.getInt("w_size", 15));
+        previewLine.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,
+                android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP,
+                        store.getInt("w_size", 15), widgetDm));
         String align = store.get("w_align", "left");
         int g = "center".equals(align) ? Gravity.CENTER_HORIZONTAL
                 : "right".equals(align) ? Gravity.END : Gravity.START;
@@ -1311,7 +1367,7 @@ public class SettingsActivity extends Activity {
         android.content.SharedPreferences.Editor e = store.prefs().edit();
         e.remove(Store.K_THEME_MODE).remove(Store.K_THEME_PRESET).remove(Store.K_THEME_NIGHT)
                 .remove(Store.K_CUSTOM_BG).remove(Store.K_CUSTOM_ACCENT)
-                .remove(Store.K_BTN_RADIUS).remove(Store.K_FULLSCREEN)
+                .remove(Store.K_BTN_RADIUS).remove(Store.K_FULLSCREEN).remove(Store.K_APP_FONT_SCALE)
                 .remove(Store.K_REFRESH_MIN)
                 .remove(Store.K_RADAR_COVERAGE).remove(Store.K_RADAR_SPEED)
                 .remove(Store.K_ROOF_GUST).remove(Store.K_ROOF_PRECIP)

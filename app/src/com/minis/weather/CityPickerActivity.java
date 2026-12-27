@@ -39,6 +39,11 @@ public class CityPickerActivity extends Activity {
     private Runnable pending;
 
     @Override
+    protected void attachBaseContext(android.content.Context newBase) {
+        super.attachBaseContext(com.minis.weather.theme.AppFont.wrapContext(newBase));
+    }
+
+    @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         store = new Store(this);

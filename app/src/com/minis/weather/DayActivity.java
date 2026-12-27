@@ -63,6 +63,11 @@ public class DayActivity extends Activity {
     private int selectedIdx = 0;
     private String selectedMetric = WeatherMetricChart.METRIC_TEMP;
 
+    @Override
+    protected void attachBaseContext(android.content.Context newBase) {
+        super.attachBaseContext(AppFont.wrapContext(newBase));
+    }
+
     private TextView readoutMain;
     private TextView readoutSub;
 
