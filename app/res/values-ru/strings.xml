@@ -259,8 +259,8 @@
     <string name="map_refresh_cd">Обновить радар</string>
     <string name="map_speed_cd">Скорость анимации</string>
 
-    <!-- 1.0.16: окно для работы на кровле, порывы/осадки наверху, pull-to-refresh -->
-    <string name="roof_title">Окно для работы на кровле</string>
+    <!-- 1.0.16: окна для работы на улице, порывы/осадки наверху, pull-to-refresh -->
+    <string name="roof_title">Окна для работы на улице</string>
     <string name="roof_now">Можно работать сейчас</string>
     <string name="roof_today">Окно сегодня %1$s–%2$s</string>
     <string name="roof_tomorrow">Ближайшее окно завтра %1$s–%2$s</string>

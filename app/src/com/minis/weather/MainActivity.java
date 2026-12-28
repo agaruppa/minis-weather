@@ -613,7 +613,16 @@ public class MainActivity extends Activity {
         // ---------- 2. Интерактивная почасовая карточка (Темп. | Осадки | Ветер) ----------
         content.addView(buildHourlyConditionsCard(units), cardLp(cardGap));
 
-        // ---------- 3. Прогноз на 10 дней (тап по дню → график дня) ----------
+        // ---------- 3. Окна для работы на улице (Outside work windows) ----------
+        LinearLayout roofCard = Ui.card(this, palette);
+        TextView roofHdr = Ui.text(this, palette, R.string.roof_title, 12.5f, palette.muted, true);
+        roofHdr.setAllCaps(true);
+        roofHdr.setPadding(0, 0, 0, Ui.dp(this, 8));
+        roofCard.addView(roofHdr);
+        roofCard.addView(roofBanner(forecast));
+        content.addView(roofCard, cardLp(cardGap));
+
+        // ---------- 4. Прогноз на 10 дней (тап по дню → график дня) ----------
         LinearLayout dailyCard = Ui.card(this, palette);
         TextView dailyHdr = Ui.text(this, palette, R.string.daily_title, 13f, palette.muted, true);
         dailyHdr.setAllCaps(true);
@@ -633,20 +642,11 @@ public class MainActivity extends Activity {
                 dayRowH * Math.max(1, forecast.daily.length)));
         content.addView(dailyCard, cardLp(cardGap));
 
-        // ---------- 4. Быстрая карточка карты/радара (как Wind Map bar в Apple Weather) ----------
+        // ---------- 5. Быстрая карточка карты/радара (как Wind Map bar в Apple Weather) ----------
         content.addView(buildMapShortcutCard(), cardLp(cardGap));
 
-        // ---------- 5. 2-колоночные интерактивные карточки с визуальными приборами ----------
+        // ---------- 6. 2-колоночные интерактивные карточки с визуальными приборами ----------
         content.addView(buildVisualMetricGrid(units), cardLp(cardGap));
-
-        // ---------- 6. Окно для работы на кровле ----------
-        LinearLayout roofCard = Ui.card(this, palette);
-        TextView roofHdr = Ui.text(this, palette, R.string.roof_title, 12.5f, palette.muted, true);
-        roofHdr.setAllCaps(true);
-        roofHdr.setPadding(0, 0, 0, Ui.dp(this, 8));
-        roofCard.addView(roofHdr);
-        roofCard.addView(roofBanner(forecast));
-        content.addView(roofCard, cardLp(cardGap));
 
         // ---------- 7. Официально от ECCC ----------
         if (cityPage != null) {

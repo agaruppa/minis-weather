@@ -268,8 +268,8 @@
     <string name="map_refresh_cd">Refresh radar</string>
     <string name="map_speed_cd">Animation speed</string>
 
-    <!-- 1.0.16: roof work window, gusts/precip on top, pull-to-refresh -->
-    <string name="roof_title">Roof work window</string>
+    <!-- 1.0.16: outside work windows, gusts/precip on top, pull-to-refresh -->
+    <string name="roof_title">Outside work windows</string>
     <string name="roof_now">Good to work right now</string>
     <string name="roof_today">Window today %1$s–%2$s</string>
     <string name="roof_tomorrow">Next window tomorrow %1$s–%2$s</string>
