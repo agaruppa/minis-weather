@@ -404,9 +404,13 @@ public class MainActivity extends Activity {
         return t;
     }
 
-    private String roofText(Models.Forecast f) {
-        RoofWindow.Window w = RoofWindow.find(f.hourly, System.currentTimeMillis(),
-                f.utcOffsetSec, store.roofGustKmh(), store.roofPrecipPct());
+    private RoofWindow.Window roofWindow(Models.Forecast f, long nowMs) {
+        return RoofWindow.find(f.hourly, nowMs, f.utcOffsetSec,
+                store.roofGustKmh(), store.roofPrecipPct(),
+                store.roofWorkStartHour(), store.roofWorkEndHour());
+    }
+
+    private String roofText(RoofWindow.Window w) {
         return RoofWindow.format(w, new RoofWindow.Labels() {
             @Override
             public String now() {
@@ -430,9 +434,37 @@ public class MainActivity extends Activity {
         });
     }
 
-    private View roofBanner(Models.Forecast f) {
+    private String roofReasonText(Models.Forecast f, RoofWindow.Window w, long nowMs, String units) {
+        int gustLimit = store.roofGustKmh();
+        int precipLimit = store.roofPrecipPct();
+        int startH = store.roofWorkStartHour();
+        int endH = store.roofWorkEndHour();
+        RoofWindow.NowStatus st = RoofWindow.checkNow(f.hourly, nowMs, f.utcOffsetSec,
+                gustLimit, precipLimit, startH, endH);
+        String gNow = Fmt.wind(st.gustKmh, units);
+        String gLim = Fmt.wind(gustLimit, units);
+        if (w.kind == RoofWindow.KIND_NOW) {
+            return getString(R.string.roof_reason_now_until,
+                    RoofWindow.endHm(w), gNow, gLim, st.precipPct);
+        }
+        if (st.reason == RoofWindow.REASON_OUTSIDE_HOURS) {
+            return getString(R.string.roof_reason_hours, RoofWindow.hoursRange(startH, endH));
+        }
+        if (st.reason == RoofWindow.REASON_BOTH) {
+            return getString(R.string.roof_reason_both, gNow, gLim, st.precipPct, precipLimit);
+        }
+        if (st.reason == RoofWindow.REASON_GUST) {
+            return getString(R.string.roof_reason_gust, gNow, gLim);
+        }
+        if (st.reason == RoofWindow.REASON_PRECIP) {
+            return getString(R.string.roof_reason_precip, st.precipPct, precipLimit);
+        }
+        return "";
+    }
+
+    private View roofBanner(RoofWindow.Window w) {
         TextView b = Ui.text(this, palette, 0, 14.5f, palette.text, true);
-        b.setText(roofText(f));
+        b.setText(roofText(w));
         b.setGravity(Gravity.CENTER);
         b.setPadding(Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 12));
         Ui.touch(b, palette, palette.surfaceVariant, 20f);
@@ -614,12 +646,41 @@ public class MainActivity extends Activity {
         content.addView(buildHourlyConditionsCard(units), cardLp(cardGap));
 
         // ---------- 3. Окна для работы на улице (Outside work windows) ----------
+        long nowMs = System.currentTimeMillis();
+        RoofWindow.Window workWin = roofWindow(forecast, nowMs);
         LinearLayout roofCard = Ui.card(this, palette);
+        LinearLayout roofHdrRow = new LinearLayout(this);
+        roofHdrRow.setOrientation(LinearLayout.HORIZONTAL);
+        roofHdrRow.setGravity(Gravity.CENTER_VERTICAL);
+        roofHdrRow.setPadding(0, 0, 0, Ui.dp(this, 8));
         TextView roofHdr = Ui.text(this, palette, R.string.roof_title, 12.5f, palette.muted, true);
         roofHdr.setAllCaps(true);
-        roofHdr.setPadding(0, 0, 0, Ui.dp(this, 8));
-        roofCard.addView(roofHdr);
-        roofCard.addView(roofBanner(forecast));
+        roofHdrRow.addView(roofHdr, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView roofHoursBtn = Ui.text(this, palette, 0, 12f, palette.accentOn(palette.surface), true);
+        roofHoursBtn.setText(RoofWindow.hoursRange(store.roofWorkStartHour(), store.roofWorkEndHour()) + " \u2699");
+        roofHoursBtn.setPadding(Ui.dp(this, 8), Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4));
+        roofHoursBtn.setClickable(true);
+        roofHoursBtn.setFocusable(true);
+        roofHoursBtn.setBackground(Ui.rippleBg((palette.accent & 0x00FFFFFF) | 0x24000000, 0x00000000, Radii.buttonDp(), this));
+        roofHoursBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Intent i = new Intent(MainActivity.this, SettingsActivity.class);
+                i.putExtra(SettingsActivity.EXTRA_ROOF, true);
+                startActivity(i);
+            }
+        });
+        roofHdrRow.addView(roofHoursBtn);
+        roofCard.addView(roofHdrRow);
+        roofCard.addView(roofBanner(workWin));
+        String reason = roofReasonText(forecast, workWin, nowMs, units);
+        if (reason.length() > 0) {
+            TextView reasonTv = Ui.text(this, palette, 0, 12.5f, palette.muted, false);
+            reasonTv.setText(reason);
+            reasonTv.setGravity(Gravity.CENTER);
+            reasonTv.setPadding(Ui.dp(this, 4), Ui.dp(this, 8), Ui.dp(this, 4), 0);
+            roofCard.addView(reasonTv);
+        }
         content.addView(roofCard, cardLp(cardGap));
 
         // ---------- 4. Прогноз на 10 дней (тап по дню → график дня) ----------

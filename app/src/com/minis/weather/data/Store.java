@@ -51,10 +51,14 @@ public final class Store {
     /** 1.0.16: выбранный слой карты (radar|wind|gust|precip|lightning|alerts). */
     public static final String K_MAP_LAYER = "map_layer";
 
-    /** 1.0.16: порог порывов для окна работы на кровле, км/ч (почасовой wind_gusts_10m). */
+    /** 1.0.16: порог порывов для окна работы на улице, км/ч (почасовой wind_gusts_10m). */
     public static final String K_ROOF_GUST = "roof_gust_kmh";
-    /** 1.0.16: порог вероятности осадков для окна работы на кровле, % (почасовой precipitation_probability). */
+    /** 1.0.16: порог вероятности осадков для окна работы на улице, % (почасовой precipitation_probability). */
     public static final String K_ROOF_PRECIP = "roof_precip_pct";
+    /** 1.0.28: начало рабочего дня для поиска окна, час 0..23 (дефолт 7). */
+    public static final String K_ROOF_START_H = "roof_work_start_h";
+    /** 1.0.28: конец рабочего дня для поиска окна, час 1..24 (дефолт 19). */
+    public static final String K_ROOF_END_H = "roof_work_end_h";
     /** 1.0.16: размер иконки виджета, % (100..250, дефолт 115). */
     public static final String K_WICON_SIZE = "w_icon_size";
     /** 1.0.16: выступ иконки виджета за край карточки, dp (0..32, дефолт 16). */
@@ -353,6 +357,30 @@ public final class Store {
 
     public void setRoofPrecipPct(int v) {
         sp.edit().putInt(K_ROOF_PRECIP, v).apply();
+    }
+
+    /** Начало рабочих часов (0..23, дефолт 7). */
+    public int roofWorkStartHour() {
+        int v = sp.getInt(K_ROOF_START_H, com.minis.weather.roof.RoofWindow.DEFAULT_WORK_START_H);
+        if (v < com.minis.weather.roof.RoofWindow.WORK_START_MIN_H) v = com.minis.weather.roof.RoofWindow.WORK_START_MIN_H;
+        if (v > com.minis.weather.roof.RoofWindow.WORK_START_MAX_H) v = com.minis.weather.roof.RoofWindow.WORK_START_MAX_H;
+        return v;
+    }
+
+    public void setRoofWorkStartHour(int v) {
+        sp.edit().putInt(K_ROOF_START_H, v).apply();
+    }
+
+    /** Конец рабочих часов (1..24, дефолт 19). */
+    public int roofWorkEndHour() {
+        int v = sp.getInt(K_ROOF_END_H, com.minis.weather.roof.RoofWindow.DEFAULT_WORK_END_H);
+        if (v < com.minis.weather.roof.RoofWindow.WORK_END_MIN_H) v = com.minis.weather.roof.RoofWindow.WORK_END_MIN_H;
+        if (v > com.minis.weather.roof.RoofWindow.WORK_END_MAX_H) v = com.minis.weather.roof.RoofWindow.WORK_END_MAX_H;
+        return v;
+    }
+
+    public void setRoofWorkEndHour(int v) {
+        sp.edit().putInt(K_ROOF_END_H, v).apply();
     }
 
     // ------------------------------------------------------------ иконка виджета (1.0.16)

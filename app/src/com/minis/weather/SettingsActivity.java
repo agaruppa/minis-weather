@@ -55,6 +55,7 @@ import com.minis.weather.widget.WidgetUpdater;
 public class SettingsActivity extends Activity {
 
     public static final String EXTRA_WIDGET = "widget";
+    public static final String EXTRA_ROOF = "roof";
     private static final String STATE_CATEGORY = "cur_category";
 
     private static final int CAT_MENU = 0;
@@ -130,6 +131,8 @@ public class SettingsActivity extends Activity {
             curCategory = b.getInt(STATE_CATEGORY, CAT_MENU);
         } else if (getIntent() != null && getIntent().getBooleanExtra(EXTRA_WIDGET, false)) {
             curCategory = CAT_WIDGET;
+        } else if (getIntent() != null && getIntent().getBooleanExtra(EXTRA_ROOF, false)) {
+            curCategory = CAT_ROOF;
         }
         build();
     }
@@ -1023,6 +1026,22 @@ public class SettingsActivity extends Activity {
                         store.setRoofPrecipPct(v);
                     }
                 });
+        addSliderRow(c, R.string.roof_work_start_title, R.string.roof_hour_value,
+                RoofWindow.WORK_START_MIN_H, RoofWindow.WORK_START_MAX_H, 1,
+                store.roofWorkStartHour(), new IntSink() {
+                    @Override
+                    public void set(int v) {
+                        store.setRoofWorkStartHour(v);
+                    }
+                });
+        addSliderRow(c, R.string.roof_work_end_title, R.string.roof_hour_value,
+                RoofWindow.WORK_END_MIN_H, RoofWindow.WORK_END_MAX_H, 1,
+                store.roofWorkEndHour(), new IntSink() {
+                    @Override
+                    public void set(int v) {
+                        store.setRoofWorkEndHour(v);
+                    }
+                });
         TextView hint = Ui.text(this, palette, R.string.roof_hint, 13f, palette.muted, false);
         hint.setPadding(Ui.dp(this, 4), Ui.dp(this, 6), Ui.dp(this, 4), Ui.dp(this, 4));
         c.addView(hint);
@@ -1371,6 +1390,7 @@ public class SettingsActivity extends Activity {
                 .remove(Store.K_REFRESH_MIN)
                 .remove(Store.K_RADAR_COVERAGE).remove(Store.K_RADAR_SPEED)
                 .remove(Store.K_ROOF_GUST).remove(Store.K_ROOF_PRECIP)
+                .remove(Store.K_ROOF_START_H).remove(Store.K_ROOF_END_H)
                 .remove(Store.K_RAIN_ON).remove(Store.K_RAIN_THRESHOLD)
                 .remove(Store.K_WICON_SIZE).remove(Store.K_WICON_OUT)
                 .remove(Store.K_WICON_OUT_X).remove(Store.K_WICON_OUT_Y)
