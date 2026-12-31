@@ -408,14 +408,16 @@ public class MainActivity extends Activity {
         return RoofWindow.find(f.hourly, nowMs, f.utcOffsetSec,
                 store.roofGustKmh(), store.roofPrecipPct(),
                 store.roofWorkStartHour(), store.roofWorkEndHour(),
-                store.roofTempMinC(), store.roofFeelsMinC());
+                store.roofTempMinC(), store.roofTempMaxC(),
+                store.roofFeelsMinC(), store.roofFeelsMaxC());
     }
 
     private RoofWindow.NowStatus roofNowStatus(Models.Forecast f, long nowMs) {
         return RoofWindow.checkNow(f.hourly, nowMs, f.utcOffsetSec,
                 store.roofGustKmh(), store.roofPrecipPct(),
                 store.roofWorkStartHour(), store.roofWorkEndHour(),
-                store.roofTempMinC(), store.roofFeelsMinC());
+                store.roofTempMinC(), store.roofTempMaxC(),
+                store.roofFeelsMinC(), store.roofFeelsMaxC());
     }
 
     private String roofText(RoofWindow.Window w) {
@@ -446,7 +448,9 @@ public class MainActivity extends Activity {
         int gustLimit = store.roofGustKmh();
         int precipLimit = store.roofPrecipPct();
         int tempMin = store.roofTempMinC();
+        int tempMax = store.roofTempMaxC();
         int feelsMin = store.roofFeelsMinC();
+        int feelsMax = store.roofFeelsMaxC();
         int startH = store.roofWorkStartHour();
         int endH = store.roofWorkEndHour();
         String gNow = Fmt.wind(st.gustKmh, units);
@@ -467,15 +471,23 @@ public class MainActivity extends Activity {
             if (parts.length() > 0) parts.append(", ");
             parts.append(getString(R.string.roof_part_precip, st.precipPct, precipLimit));
         }
-        if (st.tempBad) {
+        if (st.tempLowBad) {
             if (parts.length() > 0) parts.append(", ");
             parts.append(getString(R.string.roof_part_temp,
                     Fmt.tempFull(st.tempC, units), Fmt.tempFull(tempMin, units)));
+        } else if (st.tempHighBad) {
+            if (parts.length() > 0) parts.append(", ");
+            parts.append(getString(R.string.roof_part_temp_high,
+                    Fmt.tempFull(st.tempC, units), Fmt.tempFull(tempMax, units)));
         }
-        if (st.feelsBad) {
+        if (st.feelsLowBad) {
             if (parts.length() > 0) parts.append(", ");
             parts.append(getString(R.string.roof_part_feels,
                     Fmt.tempFull(st.feelsC, units), Fmt.tempFull(feelsMin, units)));
+        } else if (st.feelsHighBad) {
+            if (parts.length() > 0) parts.append(", ");
+            parts.append(getString(R.string.roof_part_feels_high,
+                    Fmt.tempFull(st.feelsC, units), Fmt.tempFull(feelsMax, units)));
         }
         if (parts.length() > 0) {
             return getString(R.string.roof_reason_now_prefix, parts.toString());

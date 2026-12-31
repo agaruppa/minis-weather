@@ -24,14 +24,19 @@ public final class RoofWindow {
     public static final int GUST_MIN_KMH = 5, GUST_MAX_KMH = 80;
     /** Дефолт «Осадки до, %» (вероятность осадков в час). */
     public static final int DEFAULT_PRECIP_PCT = 20;
-    /** Дефолт «Температура от, °C». */
+    /** Дефолт «Температура от / до, °C». */
     public static final int DEFAULT_TEMP_MIN_C = -10;
-    /** Дефолт «Ощущается от, °C». */
+    public static final int DEFAULT_TEMP_MAX_C = 35;
+    /** Дефолт «Ощущается от / до, °C». */
     public static final int DEFAULT_FEELS_MIN_C = -15;
-    /** Границы настроек температуры и «Ощущается», °C. */
+    public static final int DEFAULT_FEELS_MAX_C = 38;
+    /** Границы нижних порогов температуры и «Ощущается», °C. */
     public static final int TEMP_MIN_C = -40, TEMP_MAX_C = 30;
-    /** Порог, отключающий фильтрацию по температуре в перегрузках без температурных лимитов. */
+    /** Границы верхних порогов температуры и «Ощущается», °C. */
+    public static final int TEMP_HIGH_MIN_C = 10, TEMP_HIGH_MAX_C = 55;
+    /** Пороги, отключающие фильтрацию по температуре в перегрузках без температурных лимитов. */
     public static final double NO_TEMP_LIMIT = -1000.0;
+    public static final double NO_TEMP_HIGH_LIMIT = 1000.0;
     /** Горизонт поиска — ближайшие 24 часа почасового прогноза. */
     public static final int HORIZON_HOURS = 24;
     /** Дефолтные рабочие часы на улице (включительно с 07:00 до 19:00). */
@@ -68,9 +73,15 @@ public final class RoofWindow {
         public final boolean precipBad;
         public final boolean tempBad;
         public final boolean feelsBad;
+        public final boolean tempLowBad;
+        public final boolean tempHighBad;
+        public final boolean feelsLowBad;
+        public final boolean feelsHighBad;
 
         NowStatus(int reason, double gustKmh, int precipPct, double tempC, double feelsC,
-                  boolean gustBad, boolean precipBad, boolean tempBad, boolean feelsBad) {
+                  boolean gustBad, boolean precipBad,
+                  boolean tempLowBad, boolean tempHighBad,
+                  boolean feelsLowBad, boolean feelsHighBad) {
             this.reason = reason;
             this.gustKmh = gustKmh;
             this.precipPct = precipPct;
@@ -78,8 +89,12 @@ public final class RoofWindow {
             this.feelsC = feelsC;
             this.gustBad = gustBad;
             this.precipBad = precipBad;
-            this.tempBad = tempBad;
-            this.feelsBad = feelsBad;
+            this.tempLowBad = tempLowBad;
+            this.tempHighBad = tempHighBad;
+            this.feelsLowBad = feelsLowBad;
+            this.feelsHighBad = feelsHighBad;
+            this.tempBad = tempLowBad || tempHighBad;
+            this.feelsBad = feelsLowBad || feelsHighBad;
         }
     }
 
@@ -138,13 +153,21 @@ public final class RoofWindow {
         return gustOf(h) <= gustMaxKmh && h.probPrecip <= precipMaxPct;
     }
 
-    /** Годится ли час с учётом порывов, осадков, температуры и «ощущается как». */
+    /** Годится ли час с учётом нижних порогов температуры и «ощущается как». */
     public static boolean good(Models.HourPoint h, double gustMaxKmh, int precipMaxPct,
                                double tempMinC, double feelsMinC) {
+        return good(h, gustMaxKmh, precipMaxPct, tempMinC, NO_TEMP_HIGH_LIMIT,
+                feelsMinC, NO_TEMP_HIGH_LIMIT);
+    }
+
+    /** Годится ли час с учётом порывов, осадков, диапазонов температуры и «ощущается как». */
+    public static boolean good(Models.HourPoint h, double gustMaxKmh, int precipMaxPct,
+                               double tempMinC, double tempMaxC,
+                               double feelsMinC, double feelsMaxC) {
         if (!good(h, gustMaxKmh, precipMaxPct)) return false;
-        if (!Double.isNaN(h.tempC) && h.tempC < tempMinC) return false;
+        if (!Double.isNaN(h.tempC) && (h.tempC < tempMinC || h.tempC > tempMaxC)) return false;
         double feels = feelsOf(h);
-        if (!Double.isNaN(feels) && feels < feelsMinC) return false;
+        if (!Double.isNaN(feels) && (feels < feelsMinC || feels > feelsMaxC)) return false;
         return true;
     }
 
@@ -186,17 +209,30 @@ public final class RoofWindow {
                                      double gustMaxKmh, int precipMaxPct,
                                      int workStartHour, int workEndHour) {
         return checkNow(hourly, nowMs, utcOffsetSec, gustMaxKmh, precipMaxPct,
-                workStartHour, workEndHour, NO_TEMP_LIMIT, NO_TEMP_LIMIT);
+                workStartHour, workEndHour, NO_TEMP_LIMIT, NO_TEMP_HIGH_LIMIT,
+                NO_TEMP_LIMIT, NO_TEMP_HIGH_LIMIT);
+    }
+
+    /** Проверка текущего часа (только с нижними температурными порогами). */
+    public static NowStatus checkNow(Models.HourPoint[] hourly, long nowMs, int utcOffsetSec,
+                                     double gustMaxKmh, int precipMaxPct,
+                                     int workStartHour, int workEndHour,
+                                     double tempMinC, double feelsMinC) {
+        return checkNow(hourly, nowMs, utcOffsetSec, gustMaxKmh, precipMaxPct,
+                workStartHour, workEndHour, tempMinC, NO_TEMP_HIGH_LIMIT,
+                feelsMinC, NO_TEMP_HIGH_LIMIT);
     }
 
     /** Проверка текущего часа: почему сейчас можно или нельзя работать на улице. */
     public static NowStatus checkNow(Models.HourPoint[] hourly, long nowMs, int utcOffsetSec,
                                      double gustMaxKmh, int precipMaxPct,
                                      int workStartHour, int workEndHour,
-                                     double tempMinC, double feelsMinC) {
+                                     double tempMinC, double tempMaxC,
+                                     double feelsMinC, double feelsMaxC) {
         int i0 = currentIndex(hourly, nowMs, utcOffsetSec);
         if (i0 < 0) {
-            return new NowStatus(REASON_OK, 0, 0, Double.NaN, Double.NaN, false, false, false, false);
+            return new NowStatus(REASON_OK, 0, 0, Double.NaN, Double.NaN,
+                    false, false, false, false, false, false);
         }
         Models.HourPoint h = hourly[i0];
         double g = gustOf(h);
@@ -205,12 +241,17 @@ public final class RoofWindow {
         double fl = feelsOf(h);
         int hr = h != null ? minuteOfDay(h.timeIso) / 60 : 0;
         if (!inWorkHours(hr, workStartHour, workEndHour)) {
-            return new NowStatus(REASON_OUTSIDE_HOURS, g, p, t, fl, false, false, false, false);
+            return new NowStatus(REASON_OUTSIDE_HOURS, g, p, t, fl,
+                    false, false, false, false, false, false);
         }
         boolean gustBad = g > gustMaxKmh;
         boolean precipBad = p > precipMaxPct;
-        boolean tempBad = !Double.isNaN(t) && t < tempMinC;
-        boolean feelsBad = !Double.isNaN(fl) && fl < feelsMinC;
+        boolean tempLowBad = !Double.isNaN(t) && t < tempMinC;
+        boolean tempHighBad = !Double.isNaN(t) && t > tempMaxC;
+        boolean feelsLowBad = !Double.isNaN(fl) && fl < feelsMinC;
+        boolean feelsHighBad = !Double.isNaN(fl) && fl > feelsMaxC;
+        boolean tempBad = tempLowBad || tempHighBad;
+        boolean feelsBad = feelsLowBad || feelsHighBad;
         int badCount = (gustBad ? 1 : 0) + (precipBad ? 1 : 0) + (tempBad ? 1 : 0) + (feelsBad ? 1 : 0);
         int reason;
         if (badCount == 0) {
@@ -223,7 +264,8 @@ public final class RoofWindow {
         } else {
             reason = REASON_MULTI;
         }
-        return new NowStatus(reason, g, p, t, fl, gustBad, precipBad, tempBad, feelsBad);
+        return new NowStatus(reason, g, p, t, fl, gustBad, precipBad,
+                tempLowBad, tempHighBad, feelsLowBad, feelsHighBad);
     }
 
     /**
@@ -233,7 +275,7 @@ public final class RoofWindow {
     public static Window find(Models.HourPoint[] hourly, long nowMs, int utcOffsetSec,
                               double gustMaxKmh, int precipMaxPct) {
         return find(hourly, nowMs, utcOffsetSec, gustMaxKmh, precipMaxPct, 0, 24,
-                NO_TEMP_LIMIT, NO_TEMP_LIMIT);
+                NO_TEMP_LIMIT, NO_TEMP_HIGH_LIMIT, NO_TEMP_LIMIT, NO_TEMP_HIGH_LIMIT);
     }
 
     /**
@@ -243,19 +285,33 @@ public final class RoofWindow {
                               double gustMaxKmh, int precipMaxPct,
                               int workStartHour, int workEndHour) {
         return find(hourly, nowMs, utcOffsetSec, gustMaxKmh, precipMaxPct,
-                workStartHour, workEndHour, NO_TEMP_LIMIT, NO_TEMP_LIMIT);
+                workStartHour, workEndHour, NO_TEMP_LIMIT, NO_TEMP_HIGH_LIMIT,
+                NO_TEMP_LIMIT, NO_TEMP_HIGH_LIMIT);
+    }
+
+    /**
+     * Первое непрерывное окно в ближайшие 24 часа в пределах рабочих часов с нижними порогами температуры.
+     */
+    public static Window find(Models.HourPoint[] hourly, long nowMs, int utcOffsetSec,
+                              double gustMaxKmh, int precipMaxPct,
+                              int workStartHour, int workEndHour,
+                              double tempMinC, double feelsMinC) {
+        return find(hourly, nowMs, utcOffsetSec, gustMaxKmh, precipMaxPct,
+                workStartHour, workEndHour, tempMinC, NO_TEMP_HIGH_LIMIT,
+                feelsMinC, NO_TEMP_HIGH_LIMIT);
     }
 
     /**
      * Первое непрерывное окно в ближайшие 24 часа в пределах рабочих часов [workStartHour, workEndHour)
-     * с учётом порывов, вероятности осадков, температуры и «ощущается как».
+     * с учётом порывов, вероятности осадков, диапазонов температуры и «ощущается как».
      * Если окно найдено в рабочие часы, его конец не обрезается ровно на 24-м часе, а доходит до конца
      * непрерывного отрезка в тот же рабочий день.
      */
     public static Window find(Models.HourPoint[] hourly, long nowMs, int utcOffsetSec,
                               double gustMaxKmh, int precipMaxPct,
                               int workStartHour, int workEndHour,
-                              double tempMinC, double feelsMinC) {
+                              double tempMinC, double tempMaxC,
+                              double feelsMinC, double feelsMaxC) {
         int i0 = currentIndex(hourly, nowMs, utcOffsetSec);
         if (i0 < 0) return new Window(KIND_NONE, 0, 0, -1, -1);
         boolean allDay = (workStartHour == workEndHour) || (workStartHour <= 0 && workEndHour >= 24);
@@ -264,7 +320,7 @@ public final class RoofWindow {
         for (int i = i0; i <= lastStart; i++) {
             int hr = hourly[i] != null ? minuteOfDay(hourly[i].timeIso) / 60 : 0;
             if (inWorkHours(hr, workStartHour, workEndHour)
-                    && good(hourly[i], gustMaxKmh, precipMaxPct, tempMinC, feelsMinC)) {
+                    && good(hourly[i], gustMaxKmh, precipMaxPct, tempMinC, tempMaxC, feelsMinC, feelsMaxC)) {
                 runStart = i;
                 runEnd = i;
                 break;
@@ -279,7 +335,7 @@ public final class RoofWindow {
             int hr = minuteOfDay(h.timeIso) / 60;
             if (!allDay && workStartHour < workEndHour && dayDiff(startIso, h.timeIso) != 0) break;
             if (inWorkHours(hr, workStartHour, workEndHour)
-                    && good(h, gustMaxKmh, precipMaxPct, tempMinC, feelsMinC)) {
+                    && good(h, gustMaxKmh, precipMaxPct, tempMinC, tempMaxC, feelsMinC, feelsMaxC)) {
                 runEnd = i;
             } else {
                 break;

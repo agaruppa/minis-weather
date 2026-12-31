@@ -1009,28 +1009,72 @@ public class SettingsActivity extends Activity {
         addSlider(c, s);
     }
 
-    private void addTempSliderRow(LinearLayout c, final int titleRes, int min, int max,
-                                  int step, int value, final IntSink sink) {
+    private void addTempRangeSliders(LinearLayout c, int minTitleRes, int maxTitleRes,
+                                     int initMin, int initMax,
+                                     final IntSink minSink, final IntSink maxSink) {
         final String units = store.units();
-        Row h = rowHolder(0, getString(titleRes), null);
-        final TextView val = controlValue(h);
-        val.setText(Fmt.tempFull(value, units));
-        c.addView(h.view);
-        M3Slider s = new M3Slider(this, palette);
-        s.setRange(min, max, step);
-        s.setValue(value);
-        s.setListener(new M3Slider.Listener() {
+        final int clampedMin = Math.min(initMin, initMax);
+        final int clampedMax = Math.max(initMin, initMax);
+
+        Row minRow = rowHolder(0, getString(minTitleRes), null);
+        final TextView minVal = controlValue(minRow);
+        minVal.setText(Fmt.tempFull(clampedMin, units));
+        c.addView(minRow.view);
+        final M3Slider minSlider = new M3Slider(this, palette);
+        minSlider.setRange(RoofWindow.TEMP_MIN_C, RoofWindow.TEMP_MAX_C, 1);
+        minSlider.setValue(clampedMin);
+        addSlider(c, minSlider);
+
+        Row maxRow = rowHolder(0, getString(maxTitleRes), null);
+        final TextView maxVal = controlValue(maxRow);
+        maxVal.setText(Fmt.tempFull(clampedMax, units));
+        c.addView(maxRow.view);
+        final M3Slider maxSlider = new M3Slider(this, palette);
+        maxSlider.setRange(RoofWindow.TEMP_HIGH_MIN_C, RoofWindow.TEMP_HIGH_MAX_C, 1);
+        maxSlider.setValue(clampedMax);
+        addSlider(c, maxSlider);
+
+        minSlider.setListener(new M3Slider.Listener() {
             @Override
             public void onValueChanged(int v) {
-                val.setText(Fmt.tempFull(v, units));
+                minVal.setText(Fmt.tempFull(v, units));
+                if (v > maxSlider.getValue()) {
+                    maxSlider.setValue(v);
+                    maxVal.setText(Fmt.tempFull(v, units));
+                }
             }
 
             @Override
             public void onValueSettled(int v) {
-                sink.set(v);
+                minSink.set(v);
+                if (v > maxSlider.getValue()) {
+                    maxSlider.setValue(v);
+                    maxVal.setText(Fmt.tempFull(v, units));
+                }
+                maxSink.set(maxSlider.getValue());
             }
         });
-        addSlider(c, s);
+
+        maxSlider.setListener(new M3Slider.Listener() {
+            @Override
+            public void onValueChanged(int v) {
+                maxVal.setText(Fmt.tempFull(v, units));
+                if (v < minSlider.getValue()) {
+                    minSlider.setValue(v);
+                    minVal.setText(Fmt.tempFull(v, units));
+                }
+            }
+
+            @Override
+            public void onValueSettled(int v) {
+                maxSink.set(v);
+                if (v < minSlider.getValue()) {
+                    minSlider.setValue(v);
+                    minVal.setText(Fmt.tempFull(v, units));
+                }
+                minSink.set(minSlider.getValue());
+            }
+        });
     }
 
     private void buildRoof() {
@@ -1050,20 +1094,32 @@ public class SettingsActivity extends Activity {
                         store.setRoofPrecipPct(v);
                     }
                 });
-        addTempSliderRow(c, R.string.roof_temp_min_title,
-                RoofWindow.TEMP_MIN_C, RoofWindow.TEMP_MAX_C, 1,
-                store.roofTempMinC(), new IntSink() {
+        addTempRangeSliders(c, R.string.roof_temp_min_title, R.string.roof_temp_max_title,
+                store.roofTempMinC(), store.roofTempMaxC(),
+                new IntSink() {
                     @Override
                     public void set(int v) {
                         store.setRoofTempMinC(v);
                     }
+                },
+                new IntSink() {
+                    @Override
+                    public void set(int v) {
+                        store.setRoofTempMaxC(v);
+                    }
                 });
-        addTempSliderRow(c, R.string.roof_feels_min_title,
-                RoofWindow.TEMP_MIN_C, RoofWindow.TEMP_MAX_C, 1,
-                store.roofFeelsMinC(), new IntSink() {
+        addTempRangeSliders(c, R.string.roof_feels_min_title, R.string.roof_feels_max_title,
+                store.roofFeelsMinC(), store.roofFeelsMaxC(),
+                new IntSink() {
                     @Override
                     public void set(int v) {
                         store.setRoofFeelsMinC(v);
+                    }
+                },
+                new IntSink() {
+                    @Override
+                    public void set(int v) {
+                        store.setRoofFeelsMaxC(v);
                     }
                 });
         addSliderRow(c, R.string.roof_work_start_title, R.string.roof_hour_value,
@@ -1430,7 +1486,8 @@ public class SettingsActivity extends Activity {
                 .remove(Store.K_REFRESH_MIN)
                 .remove(Store.K_RADAR_COVERAGE).remove(Store.K_RADAR_SPEED)
                 .remove(Store.K_ROOF_GUST).remove(Store.K_ROOF_PRECIP)
-                .remove(Store.K_ROOF_TEMP_MIN).remove(Store.K_ROOF_FEELS_MIN)
+                .remove(Store.K_ROOF_TEMP_MIN).remove(Store.K_ROOF_TEMP_MAX)
+                .remove(Store.K_ROOF_FEELS_MIN).remove(Store.K_ROOF_FEELS_MAX)
                 .remove(Store.K_ROOF_START_H).remove(Store.K_ROOF_END_H)
                 .remove(Store.K_RAIN_ON).remove(Store.K_RAIN_THRESHOLD)
                 .remove(Store.K_WICON_SIZE).remove(Store.K_WICON_OUT)

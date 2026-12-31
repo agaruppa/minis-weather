@@ -57,8 +57,12 @@ public final class Store {
     public static final String K_ROOF_PRECIP = "roof_precip_pct";
     /** Минимальная температура для работы на улице, °C (почасовой temperature_2m). */
     public static final String K_ROOF_TEMP_MIN = "roof_temp_min_c";
+    /** Максимальная температура для работы на улице, °C (почасовой temperature_2m). */
+    public static final String K_ROOF_TEMP_MAX = "roof_temp_max_c";
     /** Минимальная ощущаемая температура для работы на улице, °C (почасовой apparent_temperature). */
     public static final String K_ROOF_FEELS_MIN = "roof_feels_min_c";
+    /** Максимальная ощущаемая температура для работы на улице, °C (почасовой apparent_temperature). */
+    public static final String K_ROOF_FEELS_MAX = "roof_feels_max_c";
     /** 1.0.28: начало рабочего дня для поиска окна, час 0..23 (дефолт 7). */
     public static final String K_ROOF_START_H = "roof_work_start_h";
     /** 1.0.28: конец рабочего дня для поиска окна, час 1..24 (дефолт 19). */
@@ -375,6 +379,18 @@ public final class Store {
         sp.edit().putInt(K_ROOF_TEMP_MIN, v).apply();
     }
 
+    /** Максимальная температура, °C: 10..55, дефолт 35. */
+    public int roofTempMaxC() {
+        int v = sp.getInt(K_ROOF_TEMP_MAX, com.minis.weather.roof.RoofWindow.DEFAULT_TEMP_MAX_C);
+        if (v < com.minis.weather.roof.RoofWindow.TEMP_HIGH_MIN_C) v = com.minis.weather.roof.RoofWindow.TEMP_HIGH_MIN_C;
+        if (v > com.minis.weather.roof.RoofWindow.TEMP_HIGH_MAX_C) v = com.minis.weather.roof.RoofWindow.TEMP_HIGH_MAX_C;
+        return v;
+    }
+
+    public void setRoofTempMaxC(int v) {
+        sp.edit().putInt(K_ROOF_TEMP_MAX, v).apply();
+    }
+
     /** Минимальная ощущаемая температура, °C: -40..30, дефолт -15. */
     public int roofFeelsMinC() {
         int v = sp.getInt(K_ROOF_FEELS_MIN, com.minis.weather.roof.RoofWindow.DEFAULT_FEELS_MIN_C);
@@ -385,6 +401,18 @@ public final class Store {
 
     public void setRoofFeelsMinC(int v) {
         sp.edit().putInt(K_ROOF_FEELS_MIN, v).apply();
+    }
+
+    /** Максимальная ощущаемая температура, °C: 10..55, дефолт 38. */
+    public int roofFeelsMaxC() {
+        int v = sp.getInt(K_ROOF_FEELS_MAX, com.minis.weather.roof.RoofWindow.DEFAULT_FEELS_MAX_C);
+        if (v < com.minis.weather.roof.RoofWindow.TEMP_HIGH_MIN_C) v = com.minis.weather.roof.RoofWindow.TEMP_HIGH_MIN_C;
+        if (v > com.minis.weather.roof.RoofWindow.TEMP_HIGH_MAX_C) v = com.minis.weather.roof.RoofWindow.TEMP_HIGH_MAX_C;
+        return v;
+    }
+
+    public void setRoofFeelsMaxC(int v) {
+        sp.edit().putInt(K_ROOF_FEELS_MAX, v).apply();
     }
 
     /** Начало рабочих часов (0..23, дефолт 7). */
