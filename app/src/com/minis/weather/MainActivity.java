@@ -407,7 +407,15 @@ public class MainActivity extends Activity {
     private RoofWindow.Window roofWindow(Models.Forecast f, long nowMs) {
         return RoofWindow.find(f.hourly, nowMs, f.utcOffsetSec,
                 store.roofGustKmh(), store.roofPrecipPct(),
-                store.roofWorkStartHour(), store.roofWorkEndHour());
+                store.roofWorkStartHour(), store.roofWorkEndHour(),
+                store.roofTempMinC(), store.roofFeelsMinC());
+    }
+
+    private RoofWindow.NowStatus roofNowStatus(Models.Forecast f, long nowMs) {
+        return RoofWindow.checkNow(f.hourly, nowMs, f.utcOffsetSec,
+                store.roofGustKmh(), store.roofPrecipPct(),
+                store.roofWorkStartHour(), store.roofWorkEndHour(),
+                store.roofTempMinC(), store.roofFeelsMinC());
     }
 
     private String roofText(RoofWindow.Window w) {
@@ -434,35 +442,57 @@ public class MainActivity extends Activity {
         });
     }
 
-    private String roofReasonText(Models.Forecast f, RoofWindow.Window w, long nowMs, String units) {
+    private String roofReasonText(RoofWindow.Window w, RoofWindow.NowStatus st, String units) {
         int gustLimit = store.roofGustKmh();
         int precipLimit = store.roofPrecipPct();
+        int tempMin = store.roofTempMinC();
+        int feelsMin = store.roofFeelsMinC();
         int startH = store.roofWorkStartHour();
         int endH = store.roofWorkEndHour();
-        RoofWindow.NowStatus st = RoofWindow.checkNow(f.hourly, nowMs, f.utcOffsetSec,
-                gustLimit, precipLimit, startH, endH);
         String gNow = Fmt.wind(st.gustKmh, units);
         String gLim = Fmt.wind(gustLimit, units);
         if (w.kind == RoofWindow.KIND_NOW) {
             return getString(R.string.roof_reason_now_until,
-                    RoofWindow.endHm(w), gNow, gLim, st.precipPct);
+                    RoofWindow.endHm(w), Fmt.tempFull(st.tempC, units),
+                    Fmt.tempFull(st.feelsC, units), gNow, st.precipPct);
         }
         if (st.reason == RoofWindow.REASON_OUTSIDE_HOURS) {
             return getString(R.string.roof_reason_hours, RoofWindow.hoursRange(startH, endH));
         }
-        if (st.reason == RoofWindow.REASON_BOTH) {
-            return getString(R.string.roof_reason_both, gNow, gLim, st.precipPct, precipLimit);
+        StringBuilder parts = new StringBuilder();
+        if (st.gustBad) {
+            parts.append(getString(R.string.roof_part_gust, gNow, gLim));
         }
-        if (st.reason == RoofWindow.REASON_GUST) {
-            return getString(R.string.roof_reason_gust, gNow, gLim);
+        if (st.precipBad) {
+            if (parts.length() > 0) parts.append(", ");
+            parts.append(getString(R.string.roof_part_precip, st.precipPct, precipLimit));
         }
-        if (st.reason == RoofWindow.REASON_PRECIP) {
-            return getString(R.string.roof_reason_precip, st.precipPct, precipLimit);
+        if (st.tempBad) {
+            if (parts.length() > 0) parts.append(", ");
+            parts.append(getString(R.string.roof_part_temp,
+                    Fmt.tempFull(st.tempC, units), Fmt.tempFull(tempMin, units)));
+        }
+        if (st.feelsBad) {
+            if (parts.length() > 0) parts.append(", ");
+            parts.append(getString(R.string.roof_part_feels,
+                    Fmt.tempFull(st.feelsC, units), Fmt.tempFull(feelsMin, units)));
+        }
+        if (parts.length() > 0) {
+            return getString(R.string.roof_reason_now_prefix, parts.toString());
         }
         return "";
     }
 
-    private View roofBanner(RoofWindow.Window w) {
+    private String roofTargetMetric(RoofWindow.NowStatus st) {
+        if (st != null && !st.gustBad) {
+            if (st.precipBad && !st.tempBad && !st.feelsBad) return WeatherMetricChart.METRIC_PRECIP;
+            if (st.feelsBad && !st.tempBad) return WeatherMetricChart.METRIC_FEELS;
+            if (st.tempBad) return WeatherMetricChart.METRIC_TEMP;
+        }
+        return WeatherMetricChart.METRIC_WIND;
+    }
+
+    private View roofBanner(RoofWindow.Window w, final RoofWindow.NowStatus st) {
         TextView b = Ui.text(this, palette, 0, 14.5f, palette.text, true);
         b.setText(roofText(w));
         b.setGravity(Gravity.CENTER);
@@ -471,7 +501,7 @@ public class MainActivity extends Activity {
         b.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                openMetricChart(WeatherMetricChart.METRIC_WIND, 0);
+                openMetricChart(roofTargetMetric(st), 0);
             }
         });
         return b;
@@ -648,6 +678,7 @@ public class MainActivity extends Activity {
         // ---------- 3. Окна для работы на улице (Outside work windows) ----------
         long nowMs = System.currentTimeMillis();
         RoofWindow.Window workWin = roofWindow(forecast, nowMs);
+        RoofWindow.NowStatus workNow = roofNowStatus(forecast, nowMs);
         LinearLayout roofCard = Ui.card(this, palette);
         LinearLayout roofHdrRow = new LinearLayout(this);
         roofHdrRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -672,8 +703,8 @@ public class MainActivity extends Activity {
         });
         roofHdrRow.addView(roofHoursBtn);
         roofCard.addView(roofHdrRow);
-        roofCard.addView(roofBanner(workWin));
-        String reason = roofReasonText(forecast, workWin, nowMs, units);
+        roofCard.addView(roofBanner(workWin, workNow));
+        String reason = roofReasonText(workWin, workNow, units);
         if (reason.length() > 0) {
             TextView reasonTv = Ui.text(this, palette, 0, 12.5f, palette.muted, false);
             reasonTv.setText(reason);

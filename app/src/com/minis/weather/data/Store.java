@@ -55,6 +55,10 @@ public final class Store {
     public static final String K_ROOF_GUST = "roof_gust_kmh";
     /** 1.0.16: порог вероятности осадков для окна работы на улице, % (почасовой precipitation_probability). */
     public static final String K_ROOF_PRECIP = "roof_precip_pct";
+    /** Минимальная температура для работы на улице, °C (почасовой temperature_2m). */
+    public static final String K_ROOF_TEMP_MIN = "roof_temp_min_c";
+    /** Минимальная ощущаемая температура для работы на улице, °C (почасовой apparent_temperature). */
+    public static final String K_ROOF_FEELS_MIN = "roof_feels_min_c";
     /** 1.0.28: начало рабочего дня для поиска окна, час 0..23 (дефолт 7). */
     public static final String K_ROOF_START_H = "roof_work_start_h";
     /** 1.0.28: конец рабочего дня для поиска окна, час 1..24 (дефолт 19). */
@@ -357,6 +361,30 @@ public final class Store {
 
     public void setRoofPrecipPct(int v) {
         sp.edit().putInt(K_ROOF_PRECIP, v).apply();
+    }
+
+    /** Минимальная температура, °C: -40..30, дефолт -10. */
+    public int roofTempMinC() {
+        int v = sp.getInt(K_ROOF_TEMP_MIN, com.minis.weather.roof.RoofWindow.DEFAULT_TEMP_MIN_C);
+        if (v < com.minis.weather.roof.RoofWindow.TEMP_MIN_C) v = com.minis.weather.roof.RoofWindow.TEMP_MIN_C;
+        if (v > com.minis.weather.roof.RoofWindow.TEMP_MAX_C) v = com.minis.weather.roof.RoofWindow.TEMP_MAX_C;
+        return v;
+    }
+
+    public void setRoofTempMinC(int v) {
+        sp.edit().putInt(K_ROOF_TEMP_MIN, v).apply();
+    }
+
+    /** Минимальная ощущаемая температура, °C: -40..30, дефолт -15. */
+    public int roofFeelsMinC() {
+        int v = sp.getInt(K_ROOF_FEELS_MIN, com.minis.weather.roof.RoofWindow.DEFAULT_FEELS_MIN_C);
+        if (v < com.minis.weather.roof.RoofWindow.TEMP_MIN_C) v = com.minis.weather.roof.RoofWindow.TEMP_MIN_C;
+        if (v > com.minis.weather.roof.RoofWindow.TEMP_MAX_C) v = com.minis.weather.roof.RoofWindow.TEMP_MAX_C;
+        return v;
+    }
+
+    public void setRoofFeelsMinC(int v) {
+        sp.edit().putInt(K_ROOF_FEELS_MIN, v).apply();
     }
 
     /** Начало рабочих часов (0..23, дефолт 7). */

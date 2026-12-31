@@ -1009,6 +1009,30 @@ public class SettingsActivity extends Activity {
         addSlider(c, s);
     }
 
+    private void addTempSliderRow(LinearLayout c, final int titleRes, int min, int max,
+                                  int step, int value, final IntSink sink) {
+        final String units = store.units();
+        Row h = rowHolder(0, getString(titleRes), null);
+        final TextView val = controlValue(h);
+        val.setText(Fmt.tempFull(value, units));
+        c.addView(h.view);
+        M3Slider s = new M3Slider(this, palette);
+        s.setRange(min, max, step);
+        s.setValue(value);
+        s.setListener(new M3Slider.Listener() {
+            @Override
+            public void onValueChanged(int v) {
+                val.setText(Fmt.tempFull(v, units));
+            }
+
+            @Override
+            public void onValueSettled(int v) {
+                sink.set(v);
+            }
+        });
+        addSlider(c, s);
+    }
+
     private void buildRoof() {
         LinearLayout c = sectionCard();
         addSliderRow(c, R.string.roof_gust_title, R.string.roof_gust_value,
@@ -1024,6 +1048,22 @@ public class SettingsActivity extends Activity {
                     @Override
                     public void set(int v) {
                         store.setRoofPrecipPct(v);
+                    }
+                });
+        addTempSliderRow(c, R.string.roof_temp_min_title,
+                RoofWindow.TEMP_MIN_C, RoofWindow.TEMP_MAX_C, 1,
+                store.roofTempMinC(), new IntSink() {
+                    @Override
+                    public void set(int v) {
+                        store.setRoofTempMinC(v);
+                    }
+                });
+        addTempSliderRow(c, R.string.roof_feels_min_title,
+                RoofWindow.TEMP_MIN_C, RoofWindow.TEMP_MAX_C, 1,
+                store.roofFeelsMinC(), new IntSink() {
+                    @Override
+                    public void set(int v) {
+                        store.setRoofFeelsMinC(v);
                     }
                 });
         addSliderRow(c, R.string.roof_work_start_title, R.string.roof_hour_value,
@@ -1390,6 +1430,7 @@ public class SettingsActivity extends Activity {
                 .remove(Store.K_REFRESH_MIN)
                 .remove(Store.K_RADAR_COVERAGE).remove(Store.K_RADAR_SPEED)
                 .remove(Store.K_ROOF_GUST).remove(Store.K_ROOF_PRECIP)
+                .remove(Store.K_ROOF_TEMP_MIN).remove(Store.K_ROOF_FEELS_MIN)
                 .remove(Store.K_ROOF_START_H).remove(Store.K_ROOF_END_H)
                 .remove(Store.K_RAIN_ON).remove(Store.K_RAIN_THRESHOLD)
                 .remove(Store.K_WICON_SIZE).remove(Store.K_WICON_OUT)
