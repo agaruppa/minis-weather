@@ -131,6 +131,7 @@
     <string name="radar_min_moderate">Light and moderate</string>
     <string name="radar_forecast_tag">forecast</string>
     <string name="sec_rain">Rain notification</string>
+    <string name="sec_notify">Notifications</string>
     <string name="sec_widget">Widget</string>
     <string name="sec_fields">What to show</string>
     <string name="sec_about">About</string>
@@ -369,7 +370,9 @@
     <string name="cat_home_sub">Units, location and cities</string>
     <string name="cat_widget_sub">Preview, fields, font, size and icon</string>
     <string name="cat_map_sub">Radar coverage outline and map display</string>
-    <string name="cat_roof_sub">Work limits, hours and rain/snow alerts</string>
+    <string name="cat_roof_sub">Wind, rain, temperature thresholds and work hours</string>
+    <string name="cat_notify_sub">Alerts before rain or snow starts</string>
+    <string name="cat_notify_on_fmt">Precipitation alerts on · threshold %1$s</string>
     <string name="cat_theme_sub">Fullscreen, theme, text size and rounding</string>
     <string name="cat_network_sub">Refresh interval, cache, diagnostics and reset</string>
     <string name="cat_about_sub">Version %1$s, data sources and license</string>

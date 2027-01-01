@@ -66,6 +66,7 @@ public class SettingsActivity extends Activity {
     private static final int CAT_THEME = 5;
     private static final int CAT_NETWORK = 6;
     private static final int CAT_ABOUT = 7;
+    private static final int CAT_NOTIFY = 8;
 
     private Store store;
     private Palette palette;
@@ -141,8 +142,8 @@ public class SettingsActivity extends Activity {
     protected void onResume() {
         super.onResume();
         Ui.applyFullscreen(this, store.fullscreen());
-        // Обновляем подписи (например, после возврата из выбора города)
-        if (curCategory == CAT_MENU || curCategory == CAT_HOME) {
+        // Обновляем подписи (например, после возврата из выбора города или системных настроек уведомлений)
+        if (curCategory == CAT_MENU || curCategory == CAT_HOME || curCategory == CAT_NOTIFY) {
             build();
         }
     }
@@ -209,7 +210,7 @@ public class SettingsActivity extends Activity {
                 buildRadar();
             } else if (curCategory == CAT_ROOF) {
                 buildRoof();
-                addSectionDivider(root, R.string.sec_rain);
+            } else if (curCategory == CAT_NOTIFY) {
                 buildRain();
             } else if (curCategory == CAT_THEME) {
                 buildTheme();
@@ -229,6 +230,7 @@ public class SettingsActivity extends Activity {
         if (cat == CAT_WIDGET) return R.string.sec_widget;
         if (cat == CAT_MAP) return R.string.sec_map;
         if (cat == CAT_ROOF) return R.string.sec_roof;
+        if (cat == CAT_NOTIFY) return R.string.sec_notify;
         if (cat == CAT_THEME) return R.string.sec_theme;
         if (cat == CAT_NETWORK) return R.string.sec_network;
         if (cat == CAT_ABOUT) return R.string.sec_about;
@@ -243,6 +245,15 @@ public class SettingsActivity extends Activity {
         addCategoryRow(R.drawable.ic_sec_widget, R.string.sec_widget, getString(R.string.cat_widget_sub), CAT_WIDGET);
         addCategoryRow(R.drawable.ic_sec_map, R.string.sec_map, getString(R.string.cat_map_sub), CAT_MAP);
         addCategoryRow(R.drawable.ic_sec_roof, R.string.sec_roof, getString(R.string.cat_roof_sub), CAT_ROOF);
+        String notifySub;
+        if (store.rainEnabled()) {
+            notifySub = RainNotifier.canNotify(this)
+                    ? getString(R.string.cat_notify_on_fmt, Fmt.precip(store.rainThreshold(), store.units()))
+                    : getString(R.string.rain_grant);
+        } else {
+            notifySub = getString(R.string.cat_notify_sub);
+        }
+        addCategoryRow(R.drawable.ic_sec_notify, R.string.sec_notify, notifySub, CAT_NOTIFY);
         addCategoryRow(R.drawable.ic_sec_theme, R.string.sec_theme, getString(R.string.cat_theme_sub), CAT_THEME);
         addCategoryRow(R.drawable.ic_sec_network, R.string.sec_network,
                 getString(R.string.refresh_fmt, store.refreshMinutes()) + " · " + getString(R.string.diag_title),

@@ -125,6 +125,7 @@
     <string name="radar_min_moderate">Слабые и умеренные</string>
     <string name="radar_forecast_tag">прогноз</string>
     <string name="sec_rain">Уведомление о дожде</string>
+    <string name="sec_notify">Уведомления</string>
     <string name="sec_widget">Виджет</string>
     <string name="sec_fields">Что показывать</string>
     <string name="sec_about">О программе</string>
@@ -360,7 +361,9 @@
     <string name="cat_home_sub">Единицы измерения, геолокация и города</string>
     <string name="cat_widget_sub">Предпросмотр, поля, шрифт, размер и иконка</string>
     <string name="cat_map_sub">Контур покрытия и отображение радара</string>
-    <string name="cat_roof_sub">Пороги, рабочие часы и уведомления об осадках</string>
+    <string name="cat_roof_sub">Пороги ветра, осадков, температуры и рабочие часы</string>
+    <string name="cat_notify_sub">Предупреждения о скором дожде или снеге</string>
+    <string name="cat_notify_on_fmt">Осадки включены · порог %1$s</string>
     <string name="cat_theme_sub">Полноэкранный режим, тема, размер текста и скругление</string>
     <string name="cat_network_sub">Интервал обновления, кэш, диагностика и сброс</string>
     <string name="cat_about_sub">Версия %1$s, источники данных и лицензия</string>
