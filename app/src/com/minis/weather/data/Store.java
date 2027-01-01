@@ -40,6 +40,8 @@ public final class Store {
     /** Маска ночи (Configuration.UI_MODE_NIGHT_MASK), при которой снят снимок лончера. */
     public static final String K_LAUNCHER_THEME_NIGHT = "launcher_theme_night";
     public static final String K_RAIN_LAST_NOTIFY = "rain_last_notify";
+    public static final String K_RAIN_LAST_CHECK = "rain_last_check";
+    public static final String K_RAIN_LAST_STATUS = "rain_last_status";
     /** Скорость анимации радара, проценты 50|100|150|200 (1.0.8). */
     public static final String K_RADAR_SPEED = "radar_speed";
     /** 1.0.13: радиус скругления кнопок (dp), 0..24 с шагом 4. */
@@ -533,8 +535,8 @@ public final class Store {
     }
 
     public double rainThreshold() {
-        int t = sp.getInt(K_RAIN_THRESHOLD, 3);
-        return t / 10.0; // храним в 0.1 мм: 3 → 0.3 мм за 15 минут
+        int t = sp.getInt(K_RAIN_THRESHOLD, 1);
+        return t / 10.0; // храним в 0.1 мм: 1 → 0.1 мм за 15 минут (~0.4 мм/ч, ловит и снег, и дождь)
     }
 
     public void setRainThresholdTenths(int tenths) {

@@ -32,6 +32,25 @@ public final class RainAlert {
         return m.precipMm[0] <= thresholdMm;
     }
 
+    /**
+     * Сейчас сухо с учётом реального времени {@code now}: проверяем слот,
+     * покрывающий {@code now}, а не всегда нулевой элемент (который в кэше
+     * мог уже истечь 15+ минут назад).
+     */
+    public static boolean dryNowAt(MinutelyRain m, double thresholdMm, long now, int utcOffsetSec) {
+        if (m == null || m.precipMm == null || m.precipMm.length == 0) return true;
+        if (m.timeIso == null || m.timeIso.length == 0) return m.precipMm[0] <= thresholdMm;
+        long off = utcOffsetSec * 1000L;
+        for (int i = 0; i < m.timeIso.length; i++) {
+            long slotStart = Parse.parseIso(m.timeIso[i]) - off;
+            long slotEnd = slotStart + 15 * 60 * 1000L;
+            if (now >= slotStart && now < slotEnd) {
+                return i >= m.precipMm.length || m.precipMm[i] <= thresholdMm;
+            }
+        }
+        return m.precipMm[0] <= thresholdMm;
+    }
+
     public static final class Decision {
         public int slot = -1;          // индекс сработавшей 15-минутки, -1 = не уведомляем
         public double precipMm;        // осадки в этой 15-минутке
@@ -79,8 +98,8 @@ public final class RainAlert {
         d.precipMm = m.precipMm[found];
         d.timeIso = m.timeIso[found];
         d.snow = found < m.code.length && Wmo.isSnow(m.code[found]);
-        // N7: уведомляем, только если прямо сейчас сухо — иначе дождь уже идёт
-        d.notify = !eventActive && dryNow(m, thresholdMm);
+        // N7: уведомляем, только если прямо сейчас сухо — иначе осадки уже идут
+        d.notify = !eventActive && dryNowAt(m, thresholdMm, now, utcOffsetSec);
         return d;
     }
 

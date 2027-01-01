@@ -181,9 +181,16 @@
     <string name="rain_hint">Alerts when rain or snow starts within the next hour</string>
     <string name="rain_threshold">Threshold, mm per 15 min</string>
     <string name="rain_threshold_fmt">%1$s mm</string>
-    <string name="rain_grant">Notifications are off — allow them in system settings</string>
+    <string name="rain_grant">Notifications are off — tap to allow in system settings</string>
     <string name="rain_channel">Rain alerts</string>
     <string name="rain_channel_desc">Rain or snow starting soon</string>
+    <string name="rain_test_title">Test notification</string>
+    <string name="rain_test_sub">Send a test alert and check the next 60 min forecast</string>
+    <string name="rain_test_sent">Test notification sent…</string>
+    <string name="rain_test_result_fmt">Sent · next hour peak: %1$s (threshold %2$s)</string>
+    <string name="rain_last_check_fmt">Last check %1$s · %2$s</string>
+    <string name="rain_test_notif_title">Notifications work</string>
+    <string name="rain_test_notif_text">Minis Weather will alert you before rain or snow starts</string>
     <string name="widget_preview">Preview</string>
     <string name="widget_font">Font</string>
     <string name="widget_font_auto">Taken from Minis Launcher automatically</string>
@@ -362,7 +369,7 @@
     <string name="cat_home_sub">Units, location and cities</string>
     <string name="cat_widget_sub">Preview, fields, font, size and icon</string>
     <string name="cat_map_sub">Radar coverage outline and map display</string>
-    <string name="cat_roof_sub">Wind, rain, temperature thresholds and work hours</string>
+    <string name="cat_roof_sub">Work limits, hours and rain/snow alerts</string>
     <string name="cat_theme_sub">Fullscreen, theme, text size and rounding</string>
     <string name="cat_network_sub">Refresh interval, cache, diagnostics and reset</string>
     <string name="cat_about_sub">Version %1$s, data sources and license</string>

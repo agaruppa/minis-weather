@@ -45,7 +45,9 @@ public final class Schedule {
             return;
         }
         Store st = new Store(ctx);
-        long wantPeriod = periodMs(st.refreshMinutes());
+        // Когда включены уведомления об осадках — проверяем каждые 15 минут (минимум
+        // JobScheduler), иначе при интервале 30–60 мин + Doze часовое окно проскакивает мимо.
+        long wantPeriod = st.rainEnabled() ? MIN_PERIOD_MS : periodMs(st.refreshMinutes());
         JobInfo existing = js.getPendingJob(JOB_ID);
         if (existing != null && existing.isPersisted()
                 && existing.getIntervalMillis() == wantPeriod) {

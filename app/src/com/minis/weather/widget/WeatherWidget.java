@@ -59,7 +59,9 @@ public class WeatherWidget extends AppWidgetProvider {
                                               final boolean needForce,
                                               final boolean forceExtra,
                                               final boolean checkRain) {
-        final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(3);
+        final boolean doRain = checkRain && store.rainEnabled();
+        final java.util.concurrent.CountDownLatch latch =
+                new java.util.concurrent.CountDownLatch(doRain ? 4 : 3);
         final java.util.concurrent.atomic.AtomicReference<Models.Forecast> rf =
                 new java.util.concurrent.atomic.AtomicReference<Models.Forecast>();
         final java.util.concurrent.atomic.AtomicReference<Models.Alerts> ra =
@@ -99,6 +101,21 @@ public class WeatherWidget extends AppWidgetProvider {
                 }
             }
         });
+        if (doRain) {
+            // Выполняем до возврата из fetchAndUpdateBounded (и до pr.finish()),
+            // чтобы Android не заморозил процесс до завершения сетевого запроса minutely_15.
+            com.minis.weather.App.pool().execute(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        com.minis.weather.notify.RainNotifier.check(app, store, city, false);
+                    } catch (RuntimeException ignored) {
+                    } finally {
+                        latch.countDown();
+                    }
+                }
+            });
+        }
         try {
             latch.await(GO_ASYNC_BUDGET_MS, java.util.concurrent.TimeUnit.MILLISECONDS);
         } catch (InterruptedException ignored) {
@@ -111,17 +128,6 @@ public class WeatherWidget extends AppWidgetProvider {
         Models.Aqhi aq = rq.get();
         if (aq == null) aq = Fetchers.aqhiCached(store, city);
         updateAll(app, f, a, aq);
-        if (checkRain) {
-            com.minis.weather.App.pool().execute(new Runnable() {
-                @Override
-                public void run() {
-                    try {
-                        com.minis.weather.notify.RainNotifier.check(app, store, city);
-                    } catch (RuntimeException ignored) {
-                    }
-                }
-            });
-        }
     }
 
     @Override

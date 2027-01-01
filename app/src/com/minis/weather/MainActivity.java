@@ -323,6 +323,12 @@ public class MainActivity extends Activity {
                 final Models.Alerts a = Fetchers.alerts(store, c, force);
                 final Models.CityPage cp = Fetchers.cityPage(store, c, force);
                 final Models.Aqhi aq = Fetchers.aqhi(store, c, force);
+                if (store.rainEnabled()) {
+                    try {
+                        com.minis.weather.notify.RainNotifier.check(MainActivity.this, store, c, force);
+                    } catch (RuntimeException ignored) {
+                    }
+                }
                 App.runUi(MainActivity.this, new Runnable() {
                     @Override
                     public void run() {

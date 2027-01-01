@@ -895,6 +895,31 @@ public class SettingsActivity extends Activity {
         return radarMinName(level) + " (" + RadarFilter.bothLabel(level) + ")";
     }
 
+    private void openNotificationSettings() {
+        try {
+            Intent i;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                i = new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+                i.putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getPackageName());
+            } else {
+                i = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.parse("package:" + getPackageName()));
+            }
+            startActivity(i);
+        } catch (RuntimeException ignored) {
+        }
+    }
+
+    private String rainTestSubtitle() {
+        if (!RainNotifier.canNotify(this)) return getString(R.string.rain_grant);
+        long last = store.prefs().getLong(Store.K_RAIN_LAST_CHECK, 0L);
+        if (last <= 0L) return getString(R.string.rain_test_sub);
+        String st = store.get(Store.K_RAIN_LAST_STATUS, "");
+        java.text.SimpleDateFormat df = new java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault());
+        return getString(R.string.rain_last_check_fmt, df.format(new java.util.Date(last)),
+                st.length() > 0 ? st : "ok");
+    }
+
     private void buildRain() {
         LinearLayout c = sectionCard();
         final Row rainRow = rowHolder(0, getString(R.string.rain_title),
@@ -906,15 +931,30 @@ public class SettingsActivity extends Activity {
         sw.setListener(new M3Switch.Listener() {
             @Override
             public void onCheckedChanged(boolean checked) {
-                if (checked && Build.VERSION.SDK_INT >= 33
-                        && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
-                        != PackageManager.PERMISSION_GRANTED) {
-                    requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 77);
+                if (checked && !RainNotifier.canNotify(SettingsActivity.this)) {
+                    if (Build.VERSION.SDK_INT >= 33
+                            && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                            != PackageManager.PERMISSION_GRANTED) {
+                        requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 77);
+                    } else {
+                        openNotificationSettings();
+                    }
                 }
                 store.setBool(Store.K_RAIN_ON, checked);
                 Schedule.sync(SettingsActivity.this);
                 setRowSubtitle(rainRow.view, getString(
                         RainNotifier.canNotify(SettingsActivity.this) ? R.string.rain_hint : R.string.rain_grant));
+                if (checked && RainNotifier.canNotify(SettingsActivity.this)) {
+                    BG.execute(new Runnable() {
+                        @Override
+                        public void run() {
+                            try {
+                                RainNotifier.check(getApplicationContext(), store, store.activeCity(), true);
+                            } catch (RuntimeException ignored) {
+                            }
+                        }
+                    });
+                }
             }
         });
         setControl(rainRow, sw);
@@ -945,6 +985,53 @@ public class SettingsActivity extends Activity {
             }
         });
         addSlider(c, s);
+
+        final Row testRow = addChoiceRow(c, getString(R.string.rain_test_title),
+                rainTestSubtitle(), null);
+        rowRipple(testRow, new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (!RainNotifier.canNotify(SettingsActivity.this)) {
+                    openNotificationSettings();
+                    return;
+                }
+                final boolean sent = RainNotifier.sendTest(SettingsActivity.this);
+                setRowSubtitle(testRow.view, getString(sent ? R.string.rain_test_sent : R.string.rain_grant));
+                BG.execute(new Runnable() {
+                    @Override
+                    public void run() {
+                        final Models.City city = store.activeCity();
+                        double maxMm = -1;
+                        try {
+                            Models.MinutelyRain m = Fetchers.minutely(store, city, true);
+                            if (m != null && m.precipMm != null) {
+                                maxMm = 0;
+                                int lim = Math.min(m.precipMm.length, 5);
+                                for (int i = 0; i < lim; i++) {
+                                    if (m.precipMm[i] > maxMm) maxMm = m.precipMm[i];
+                                }
+                            }
+                            if (store.rainEnabled()) {
+                                RainNotifier.check(getApplicationContext(), store, city, false);
+                            }
+                        } catch (RuntimeException ignored) {
+                        }
+                        final double maxF = maxMm;
+                        uiHandler.post(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (isFinishing() || isDestroyed()) return;
+                                if (maxF >= 0) {
+                                    setRowSubtitle(testRow.view, getString(R.string.rain_test_result_fmt,
+                                            Fmt.precip(maxF, store.units()),
+                                            Fmt.precip(store.rainThreshold(), store.units())));
+                                }
+                            }
+                        });
+                    }
+                });
+            }
+        });
     }
 
     private interface IntSink {
@@ -1639,7 +1726,21 @@ public class SettingsActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
         super.onRequestPermissionsResult(req, perms, res);
-        if (req == 77) recreate();
+        if (req == 77) {
+            Schedule.sync(this);
+            if (RainNotifier.canNotify(this) && store.rainEnabled()) {
+                BG.execute(new Runnable() {
+                    @Override
+                    public void run() {
+                        try {
+                            RainNotifier.check(getApplicationContext(), store, store.activeCity(), true);
+                        } catch (RuntimeException ignored) {
+                        }
+                    }
+                });
+            }
+            recreate();
+        }
     }
 
     @Override

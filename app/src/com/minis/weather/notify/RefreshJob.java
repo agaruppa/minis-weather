@@ -21,7 +21,7 @@ import java.util.concurrent.atomic.AtomicReference;
  */
 public class RefreshJob extends JobService {
 
-    private static final int TASKS = 3;
+    private static final int TASKS = 4;
     private volatile boolean stopped;
 
     @Override
@@ -46,7 +46,6 @@ public class RefreshJob extends JobService {
                 if (stopped) return;
                 try {
                     WeatherWidget.updateAll(app, rf.get(), ra.get(), rq.get());
-                    RainNotifier.check(app, store, city);
                 } catch (RuntimeException e) {
                     // сеть недоступна — виджет остаётся на кэше
                 } finally {
@@ -55,6 +54,19 @@ public class RefreshJob extends JobService {
             }
         };
 
+        // Проверка осадков идёт ПАРАЛЛЕЛЬНО и с force=true: медленный ECCC (alerts/aqhi)
+        // или ошибка рендера виджета больше не могут заблокировать уведомление об осадках.
+        App.pool().execute(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    if (!stopped) RainNotifier.check(app, store, city, true);
+                } catch (RuntimeException ignored) {
+                } finally {
+                    finish.run();
+                }
+            }
+        });
         App.pool().execute(new Runnable() {
             @Override
             public void run() {

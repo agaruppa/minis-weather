@@ -46,43 +46,100 @@ public final class RainNotifier {
 
     /** Проверка и, если нужно, показ уведомления. Возвращает true, если уведомление показано. */
     public static boolean check(Context ctx, Store store, Models.City city) {
+        return check(ctx, store, city, false);
+    }
+
+    /**
+     * Проверка прогноза minutely_15 и показ уведомления при необходимости.
+     * Сохраняет время и краткий итог последней проверки в Store (для диагностики в настройках).
+     */
+    public static boolean check(Context ctx, Store store, Models.City city, boolean force) {
         if (!store.rainEnabled() || city == null) return false;
-        Models.MinutelyRain m = Fetchers.minutely(store, city, false);
-        if (m == null || m.timeIso.length == 0) return false;
         long now = System.currentTimeMillis();
+        Models.MinutelyRain m = Fetchers.minutely(store, city, force);
+        if (m == null || m.timeIso.length == 0) {
+            noteCheck(store, now, "net");
+            return false;
+        }
         String eventKey = store.get(Store.K_RAIN_EVENT, "");
         boolean active = eventKey.length() > 0;
-        RainAlert.Decision d = RainAlert.decide(m, store.rainThreshold(), active, now, m.utcOffsetSec);
+        double thr = store.rainThreshold();
+        RainAlert.Decision d = RainAlert.decide(m, thr, active, now, m.utcOffsetSec);
         if (d.resetEvent) store.set(Store.K_RAIN_EVENT, "");
-        if (d.slot < 0 || !d.notify) return false;
+        if (d.slot < 0) {
+            noteCheck(store, now, "dry");
+            return false;
+        }
+        if (!d.notify) {
+            noteCheck(store, now, active ? "active" : "wet");
+            return false;
+        }
         // N7: не чаще одного раза в 3 часа, даже если это новое событие
         long lastNotify = store.prefs().getLong(Store.K_RAIN_LAST_NOTIFY, 0L);
-        if (!RainAlert.gapOk(lastNotify, now)) return false;
-        if (!canNotify(ctx)) return false;
-
-        store.set(Store.K_RAIN_EVENT, RainAlert.eventKey(d));
-        store.prefs().edit().putLong(Store.K_RAIN_LAST_NOTIFY, now).apply();
+        if (!RainAlert.gapOk(lastNotify, now)) {
+            noteCheck(store, now, "gap");
+            return false;
+        }
+        if (!canNotify(ctx)) {
+            noteCheck(store, now, "perm");
+            return false;
+        }
 
         String when = Parse.hm(d.timeIso);
         String amount = com.minis.weather.data.Fmt.precip(d.precipMm, store.units());
         int title = d.snow ? R.string.notif_snow_title : R.string.notif_rain_title;
         int text = d.snow ? R.string.notif_snow_text : R.string.notif_rain_text;
 
+        NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) {
+            noteCheck(store, now, "nm");
+            return false;
+        }
+        createChannel(ctx);
+        Notification n = buildNotification(ctx, ctx.getString(title), ctx.getString(text, when, amount));
+        nm.notify(NOTIF_ID, n);
+        store.set(Store.K_RAIN_EVENT, RainAlert.eventKey(d));
+        store.prefs().edit().putLong(Store.K_RAIN_LAST_NOTIFY, now).apply();
+        noteCheck(store, now, "sent:" + when);
+        return true;
+    }
+
+    /** Отправить тестовое уведомление (кнопка в настройках) — проверяет права, канал и показ. */
+    public static boolean sendTest(Context ctx) {
+        if (!canNotify(ctx)) return false;
+        NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) return false;
+        createChannel(ctx);
+        Notification n = buildNotification(ctx,
+                ctx.getString(R.string.rain_test_notif_title),
+                ctx.getString(R.string.rain_test_notif_text));
+        nm.notify(NOTIF_ID + 1, n);
+        return true;
+    }
+
+    private static Notification buildNotification(Context ctx, String title, String text) {
         Notification.Builder b = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                 ? new Notification.Builder(ctx, CHANNEL)
                 : new Notification.Builder(ctx);
         b.setSmallIcon(R.drawable.ic_stat_notify)
-                .setContentTitle(ctx.getString(title))
-                .setContentText(ctx.getString(text, when, amount))
+                .setContentTitle(title)
+                .setContentText(text)
                 .setAutoCancel(true);
         Intent open = new Intent(ctx, MainActivity.class);
         open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
         b.setContentIntent(PendingIntent.getActivity(ctx, 0, open, flags));
-        NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
-        if (nm == null) return false;
-        nm.notify(NOTIF_ID, b.build());
-        return true;
+        return b.build();
+    }
+
+    private static void noteCheck(Store store, long now, String status) {
+        try {
+            store.prefs().edit()
+                    .putLong(Store.K_RAIN_LAST_CHECK, now)
+                    .putString(Store.K_RAIN_LAST_STATUS, status)
+                    .apply();
+        } catch (RuntimeException ignored) {
+        }
     }
 }

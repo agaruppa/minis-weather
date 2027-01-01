@@ -175,9 +175,16 @@
     <string name="rain_hint">Сообщение, если дождь или снег начнётся в ближайший час</string>
     <string name="rain_threshold">Порог, мм за 15 мин</string>
     <string name="rain_threshold_fmt">%1$s мм</string>
-    <string name="rain_grant">Уведомления выключены — разрешите их в системных настройках</string>
+    <string name="rain_grant">Уведомления выключены — нажмите, чтобы включить в настройках</string>
     <string name="rain_channel">Осадки</string>
     <string name="rain_channel_desc">Дождь или снег в ближайший час</string>
+    <string name="rain_test_title">Проверить уведомления</string>
+    <string name="rain_test_sub">Отправить тест и проверить прогноз осадков на час</string>
+    <string name="rain_test_sent">Тестовое уведомление отправлено…</string>
+    <string name="rain_test_result_fmt">Отправлено · пик за час: %1$s (порог %2$s)</string>
+    <string name="rain_last_check_fmt">Последняя проверка %1$s · %2$s</string>
+    <string name="rain_test_notif_title">Уведомления работают</string>
+    <string name="rain_test_notif_text">Minis Weather предупредит перед началом дождя или снега</string>
     <string name="widget_preview">Предпросмотр</string>
     <string name="widget_font">Шрифт</string>
     <string name="widget_font_auto">Берётся из Minis Launcher автоматически</string>
@@ -353,7 +360,7 @@
     <string name="cat_home_sub">Единицы измерения, геолокация и города</string>
     <string name="cat_widget_sub">Предпросмотр, поля, шрифт, размер и иконка</string>
     <string name="cat_map_sub">Контур покрытия и отображение радара</string>
-    <string name="cat_roof_sub">Пороги ветра, осадков, температуры и рабочие часы</string>
+    <string name="cat_roof_sub">Пороги, рабочие часы и уведомления об осадках</string>
     <string name="cat_theme_sub">Полноэкранный режим, тема, размер текста и скругление</string>
     <string name="cat_network_sub">Интервал обновления, кэш, диагностика и сброс</string>
     <string name="cat_about_sub">Версия %1$s, источники данных и лицензия</string>
