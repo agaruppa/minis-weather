@@ -225,6 +225,7 @@
                     android:id="@+id/seek"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:minHeight="@dimen/toolbar_btn_height"
                     android:paddingStart="8dp"
                     android:paddingLeft="8dp"
                     android:paddingEnd="8dp"
@@ -241,15 +242,15 @@
             <TextView
                 android:id="@+id/frameLabel"
                 style="@style/Text.LabelMedium"
-                android:layout_width="wrap_content"
+                android:layout_width="88dp"
                 android:layout_height="wrap_content"
                 android:gravity="center"
-                android:maxLines="1"
+                android:maxLines="2"
                 android:minWidth="56dp"
                 android:paddingStart="4dp"
                 android:paddingLeft="4dp"
-                android:paddingEnd="10dp"
-                android:paddingRight="10dp"
+                android:paddingEnd="6dp"
+                android:paddingRight="6dp"
                 android:tag="mw_label"
                 android:text="@string/unknown"/>
         </LinearLayout>

@@ -96,9 +96,14 @@
   var covOn = false;          // тумблер «Контур покрытия радаров» (настройки)
   var curFrame = -1;          // индекс показанного кадра в frames
   var timer = null;
+  var startTimer = null;      // отложенный старт анимации (чистится в stop())
+  var swapTimer = null;       // таймаут подмены экстента (чистится при новом жесте)
   var playing = true;
+  var scrubbing = false;      // пользователь тянет ползунок SeekBar
+  var activityPaused = false; // экран карты свёрнут (onPause)
   var RADAR_OPACITY = 0.7;
-  var ADD_STEP_MS = 120;      // шаг постановки картинок в очередь: без залпа запросов
+  var ADD_STEP_MS = 40;       // шаг постановки картинок в очередь: плавно и без пауз
+  var IN_FLIGHT_MAX = 6;      // максимум одновременных загрузок кадров радара
   var set = null;             // набор картинок текущего экстента
   var pending = null;         // набор для нового экстента, пока грузится
   var extentKey = '';         // экстент, под который собран set/pending
@@ -137,6 +142,22 @@
     if (longPx > MAX_SIDE_PX) { var k = MAX_SIDE_PX / longPx; w *= k; h *= k; }
     var px = (w * d) * (h * d);
     if (px > MAX_PIXELS) { var k2 = Math.sqrt(MAX_PIXELS / px); w *= k2; h *= k2; }
+    return { w: Math.max(1, Math.round(w)), h: Math.max(1, Math.round(h)) };
+  }
+
+  /**
+   * Анимируемые кадры радара: нативное разрешение GeoMet = 1 км, поэтому 960 px по
+   * длинной стороне (≤ 480 Кп) даёт в ~2× запас резкости, но в 3–4× меньше трафика,
+   * быстрее рендер GeoMet и в 3–4× быстрее клиентский фильтр вирги.
+   */
+  var RADAR_MAX_SIDE = 960, RADAR_MAX_PIXELS = 480000;
+  function radarCssSize(cssW, cssH) {
+    var d = dpr();
+    var w = cssW, h = cssH;
+    var longPx = Math.max(w, h) * d;
+    if (longPx > RADAR_MAX_SIDE) { var k = RADAR_MAX_SIDE / longPx; w *= k; h *= k; }
+    var px = (w * d) * (h * d);
+    if (px > RADAR_MAX_PIXELS) { var k2 = Math.sqrt(RADAR_MAX_PIXELS / px); w *= k2; h *= k2; }
     return { w: Math.max(1, Math.round(w)), h: Math.max(1, Math.round(h)) };
   }
 
@@ -211,15 +232,15 @@
   function newSet() {
     var b = map.getBounds();
     var size = map.getSize();
-    var sz = cssSize(size.x, size.y);
+    var sz = radarCssSize(size.x, size.y);
     var s = {
       bounds: b, bb: bounds3857(), cssW: sz.w, cssH: sz.h,
-      items: [], ready: 0, cur: -1, want: defaultWant(), queue: [], dropped: false,
-      addedCount: 0, pumpTimer: null,
+      items: [], ready: 0, failed: 0, inFlight: 0, cur: -1, want: defaultWant(),
+      queue: [], dropped: false, addedCount: 0, pumpTimer: null,
       born: Date.now()
     };
     for (var i = 0; i < frames.length; i++) {
-      s.items.push({ rain: null, snow: null, rainOk: false, snowOk: false, loaded: false, added: false });
+      s.items.push({ rain: null, snow: null, rainOk: false, snowOk: false, loaded: false, failed: false, added: false });
     }
     // 1.0.22+ fix: сначала ставим в очередь НАБЛЮДЁННЫЕ кадры от последнего к первому
     // (чтобы в первые PREFETCH_MAX=8 попали свежие наблюдения, а не 8 прогнозных кадров),
@@ -300,7 +321,7 @@
     return best;
   }
 
-  /** Отфильтровать картинку; cb(blobUrl) или cb(null) — не вышло, берите исходный URL. */
+  /** Отфильтровать картинку; cb(blobUrl, netErr): netErr=true — ошибка сети, без повторного запроса. */
   function filterImage(url, minIdx, s, cb) {
     var img = new Image();
     img.crossOrigin = 'anonymous';
@@ -311,7 +332,7 @@
     };
     img.onerror = function () {
       if (s && s.dropped) return;
-      try { cb(null); } catch (e) {}
+      try { cb(null, true); } catch (e) {}
     };
     img.src = url;
   }
@@ -330,29 +351,57 @@
         if (job.s && job.s.dropped) {
           if (u) { try { URL.revokeObjectURL(u); } catch (e) {} }
         } else {
-          try { job.cb(u); } catch (e) {}
+          try { job.cb(u, false); } catch (e) {}
         }
-        fPump();
+        if (fQueue.length) setTimeout(fPump, 0);
       }
       try {
         var img = job.img;
         var w = img.naturalWidth, h = img.naturalHeight;
         if (!(w > 0 && h > 0)) { done(null); return; }
-        if (!fCanvas) { fCanvas = document.createElement('canvas'); fCtx = fCanvas.getContext('2d'); }
+        if (!fCanvas) {
+          fCanvas = document.createElement('canvas');
+          fCtx = fCanvas.getContext('2d', { willReadFrequently: true }) || fCanvas.getContext('2d');
+        }
         if (fCanvas.width !== w) fCanvas.width = w;
         if (fCanvas.height !== h) fCanvas.height = h;
         fCtx.clearRect(0, 0, w, h);
         fCtx.drawImage(img, 0, 0);
         var data = fCtx.getImageData(0, 0, w, h);
         var p = data.data, min = job.min;
-        for (var i = 0, n = p.length; i < n; i += 4) {
-          if (p[i + 3] !== 0 && palIdx(p[i], p[i + 1], p[i + 2]) < min) p[i + 3] = 0;
+        var u32 = typeof Uint32Array !== 'undefined' ? new Uint32Array(p.buffer) : null;
+        var changed = false;
+        if (u32) {
+          for (var j = 0, m = u32.length; j < m; j++) {
+            if (u32[j] === 0) continue;
+            var off = j << 2;
+            if (p[off + 3] !== 0 && palIdx(p[off], p[off + 1], p[off + 2]) < min) {
+              u32[j] = 0;
+              changed = true;
+            }
+          }
+        } else {
+          for (var i = 0, n = p.length; i < n; i += 4) {
+            if (p[i + 3] !== 0 && palIdx(p[i], p[i + 1], p[i + 2]) < min) {
+              p[i + 3] = 0;
+              changed = true;
+            }
+          }
         }
+        // Если ничего не отфильтровано — не тратим CPU на перекодирование, берём кэш браузера
+        if (!changed) { done(null); return; }
         fCtx.putImageData(data, 0, 0);
         if (fCanvas.toBlob) {
+          // WebP с альфа-каналом в Chromium WebView кодируется в 4–6× быстрее PNG
           fCanvas.toBlob(function (blob) {
-            done(blob ? URL.createObjectURL(blob) : null);
-          }, 'image/png');
+            if (blob && blob.size > 0) {
+              done(URL.createObjectURL(blob));
+            } else {
+              fCanvas.toBlob(function (png) {
+                done(png ? URL.createObjectURL(png) : null);
+              }, 'image/png');
+            }
+          }, 'image/webp', 0.92);
         } else {
           done(null);
         }
@@ -371,6 +420,7 @@
     var it = s.items[i];
     if (!it || it.added || s.dropped) return;
     it.added = true;
+    s.inFlight++;
     var t = frames[i];
     // ECCC GeoMet RRAI и RSNO содержат одно и то же отражение (дождь мм/ч vs снег см/ч):
     // рисуем ТОЛЬКО актуальный слой (cfg.snow ? snow : rain), без двойного наложения
@@ -396,19 +446,25 @@
       ov.on('error', function () { frameError(s, i); });
     }
     if (MIN_IDX > 0 && url) {
-      filterImage(url, MIN_IDX, s, function (b) { if (b) put(b, true); else put(url, false); });
-    } else {
+      filterImage(url, MIN_IDX, s, function (b, netErr) {
+        if (netErr) { frameError(s, i); return; }
+        if (b) put(b, true); else put(url, false);
+      });
+    } else if (url) {
       put(url, false);
+    } else {
+      frameError(s, i);
     }
   }
 
   function pump(s) {
     if (s.dropped || !s.queue.length) return;
     if (s.cur < 0 && s.addedCount >= PREFETCH_MAX) return;   // 1.0.20: не больше 8 до первого кадра
+    if (s.inFlight >= IN_FLIGHT_MAX) return;
     if (s.pumpTimer) return;
     s.addedCount++;
     addFrame(s, s.queue.shift());
-    if (s.queue.length) {
+    if (s.queue.length && s.inFlight < IN_FLIGHT_MAX) {
       s.pumpTimer = setTimeout(function () { s.pumpTimer = null; pump(s); }, ADD_STEP_MS);
     }
   }
@@ -418,6 +474,8 @@
     if (!it || it.loaded || !it.rainOk || !it.snowOk) return;
     it.loaded = true;
     s.ready++;
+    if (s.inFlight > 0) s.inFlight--;
+    if (!s.dropped && s.queue.length) pump(s);
     if (s !== set) { maybeSwap(); return; }
     if (s.cur < 0) {
       // 1.0.16: первым показываем последний загруженный НАБЛЮДЁННЫЙ кадр. Кадры
@@ -433,11 +491,14 @@
         for (var k2 = 0; k2 < s.items.length; k2++) if (s.items[k2].loaded && k2 > best) best = k2;
       }
       if (best >= 0) { flipTo(s, best); start(); }
+    } else if (s.cur === i) {
+      // Пользователь перемотал ползунок на кадр i до его загрузки — показываем сразу по готовности
+      flipTo(s, i);
     }
     setStatusFrames();
     // 1.0.15: анимация стартует, как только готов второй кадр, даже если первый
     // кадр показали раньше (иначе при медленной сети таймер не запускался вовсе).
-    if (playing && !timer && s.ready >= 2) start();
+    if (playing && !scrubbing && !activityPaused && !timer && !startTimer && s.ready >= 2) start();
   }
 
   function flipTo(s, i) {
@@ -484,15 +545,17 @@
 
   function stop() {
     if (timer) { clearInterval(timer); timer = null; }
+    if (startTimer) { clearTimeout(startTimer); startTimer = null; }
   }
 
   function start() {
     stop();
-    if (!playing || !set || set.ready < 2) return;
+    if (!playing || scrubbing || activityPaused || !set || set.ready < 2) return;
     // 1.0.15: предзагрузка. Крутим цикл только когда готовы ВСЕ кадры — иначе
-    // на старте анимация прыгала бы через ещё не загруженные. Ждём не дольше 6 с.
-    if (set.ready < set.items.length && Date.now() - set.born < 10000) {
-      setTimeout(start, 250);
+    // на старте анимация прыгала бы через ещё не загруженные. Если какой-то кадр
+    // не пришёл (set.failed > 0) — не ждём лишние 10 с.
+    if (set.failed === 0 && set.ready < set.items.length && Date.now() - set.born < 10000) {
+      startTimer = setTimeout(function () { startTimer = null; start(); }, 250);
       return;
     }
     var waitTicks = 0;
@@ -501,11 +564,13 @@
       var n = set.items.length;
       var p = set.cur < 0 ? defaultWant() : set.cur;
       // Кадр меняем только на ЗАГРУЖЕННЫЙ: если следующий ещё не пришёл — держим
-      // текущий и ждём (никаких прыжков). Пропускаем кадр, только если он не пришёл
-      // за 12 тиков подряд (сеть/сервер не отдали кадр).
+      // текущий и ждём (никаких прыжков). Если кадр сломан (failed) или не пришёл
+      // за 12 тиков подряд — переходим к следующему загруженному.
       var j = (p + 1) % n;
       if (set.items[j].loaded) { waitTicks = 0; flipTo(set, j); return; }
-      if (++waitTicks < 12) return;
+      if (!set.items[j].failed) {
+        if (++waitTicks < 12) return;
+      }
       waitTicks = 0;
       for (var k = 1; k <= n; k++) {
         var q = (p + k) % n;
@@ -568,8 +633,18 @@
     status(attr + ' \u00b7 ' + fmt.replace('%d', String(set ? set.ready : 0)) + (flt ? ' \u00b7 ' + flt : ''));
   }
 
-  /** Ошибка загрузки кадра → перезапросить экстент времени (официальный пример ECCC). */
+  /** Ошибка загрузки кадра → отметить failed, продолжить очередь и при необходимости обновить caps. */
   function frameError(s, i) {
+    if (s && !s.dropped) {
+      var it = s.items[i];
+      if (it && !it.failed && !it.loaded) {
+        it.failed = true;
+        s.failed++;
+        if (s.inFlight > 0) s.inFlight--;
+        if (s.queue.length) pump(s);
+        if (s === set && playing && !scrubbing && !activityPaused && !timer && s.ready >= 2) start();
+      }
+    }
     var now = Date.now();
     if (now - lastRefresh < 60000) return;
     lastRefresh = now;
@@ -580,6 +655,7 @@
     if (!s || s.dropped) return;
     s.dropped = true;
     s.queue = [];
+    if (s.pumpTimer) { clearTimeout(s.pumpTimer); s.pumpTimer = null; }
     for (var i = 0; i < s.items.length; i++) {
       var it = s.items[i];
       try {
@@ -638,7 +714,8 @@
     ns.want = (set && set.cur >= 0) ? Math.min(set.cur, frames.length - 1) : defaultWant();
     if (pending) dropSet(pending);
     pending = ns;
-    setTimeout(maybeSwap, 3000);   // не ждём бесконечно, даже если кадр не пришёл
+    if (swapTimer) { clearTimeout(swapTimer); swapTimer = null; }
+    swapTimer = setTimeout(function () { swapTimer = null; maybeSwap(); }, 3000);   // не ждём бесконечно, даже если кадр не пришёл
   }
 
   function noData() {
@@ -657,16 +734,8 @@
   function forecastTimes(g, lastObs) {
     var r = (g.fc && g.fc.rain && g.fc.rain.times) || [];
     var s = (g.fc && g.fc.snow && g.fc.snow.times) || [];
-    var pick;
-    if (r.length && s.length) {
-      var set = {};
-      for (var i = 0; i < s.length; i++) set[s[i]] = true;
-      pick = [];
-      for (var j = 0; j < r.length; j++) if (set[r[j]]) pick.push(r[j]);
-      if (!pick.length) pick = r;
-    } else {
-      pick = r.length ? r : s;
-    }
+    // Берём времена активного продукта (снег → snow, дождь → rain), с фолбэком на соседний
+    var pick = cfg.snow ? (s.length ? s : r) : (r.length ? r : s);
     var out = [];
     for (var k = 0; k < pick.length; k++) {
       var ms = pick[k] * 1000;
@@ -701,21 +770,24 @@
     var minIdx = readMinIdx();
     var filterChanged = minIdx !== MIN_IDX;
     MIN_IDX = minIdx;
-    var same = !filterChanged && frames.length === next.length && frames[0] === next[0]
+    var prevLastObs = LAST_OBS;
+    LAST_OBS = -1;
+    for (var q = 0; q < fcFlags.length; q++) if (!fcFlags[q]) LAST_OBS = q;
+    var same = !filterChanged && LAST_OBS === prevLastObs
+      && frames.length === next.length && frames[0] === next[0]
       && frames[frames.length - 1] === next[next.length - 1];
     GEOMET = g;
     frames = next;
     frameFc = fcFlags;
-    LAST_OBS = -1;
-    for (var q = 0; q < fcFlags.length; q++) if (!fcFlags[q]) LAST_OBS = q;
     covOn = !!cfg.coverage;
+    try { if (window.MW && window.MW.radarCoverage) covOn = !!window.MW.radarCoverage(); } catch (e) {}
     // 1.0.20: разделитель «now» на таймлайне (граница наблюдение → прогноз)
     try {
       if (window.MW && window.MW.frameNow) window.MW.frameNow(LAST_OBS, frames.length);
     } catch (e) {}
-    if (same && set && !set.dropped) {
-      // времена те же — картинки не трогаем (контур могли включить/выключить в настройках)
-      setStatusFrames();
+    if (same && ((set && !set.dropped) || (pending && !pending.dropped))) {
+      // времена те же — текущую или идущую загрузку не сбрасываем (контур могли переключить в настройках)
+      if (set && !set.dropped) setStatusFrames();
       ensureCoverage();
       start();
       return;
@@ -914,6 +986,14 @@
       playing = !!p;
       if (playing) start(); else stop();
     },
+    setScrubbing: function (b) {
+      scrubbing = !!b;
+      if (scrubbing) stop(); else if (playing) start();
+    },
+    setPaused: function (b) {
+      activityPaused = !!b;
+      if (activityPaused) stop(); else if (playing) start();
+    },
     /** Нативные кнопки зума (48dp поверх WebView). */
     zoomIn: function () {
       map.zoomIn();
@@ -927,6 +1007,13 @@
       if (isNaN(i) || !set || !set.items.length) return;
       if (i < 0) i = 0;
       if (i >= set.items.length) i = set.items.length - 1;
+      set.want = i;
+      var it = set.items[i];
+      if (it && !it.added) {
+        var qi = set.queue.indexOf(i);
+        if (qi >= 0) set.queue.splice(qi, 1);
+        addFrame(set, i);
+      }
       flipTo(set, i);
     },
     /** Скорость анимации в процентах (50|100|150|200) — без перезагрузки страницы. */

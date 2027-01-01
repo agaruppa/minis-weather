@@ -160,12 +160,26 @@ public final class RadarFrames {
         if (xml == null || layerName == null || layerName.length() == 0) return null;
         int at = xml.indexOf("<Name>" + layerName + "</Name>");
         if (at < 0) return null;
-        int dim = xml.indexOf("<Dimension", at);
-        if (dim < 0) return null;
-        int gt = xml.indexOf('>', dim);
-        if (gt < 0) return null;
-        String tag = xml.substring(dim, gt);
-        if (tag.indexOf("name=\"time\"") < 0) return null;
+        int layerEnd = xml.indexOf("</Layer>", at);
+        int limit = layerEnd > at ? layerEnd : xml.length();
+        int search = at;
+        int dim = -1, gt = -1;
+        String tag = null;
+        while (search < limit) {
+            int cand = xml.indexOf("<Dimension", search);
+            if (cand < 0 || cand >= limit) return null;
+            int candGt = xml.indexOf('>', cand);
+            if (candGt < 0 || candGt >= limit) return null;
+            String candTag = xml.substring(cand, candGt);
+            if (candTag.indexOf("name=\"time\"") >= 0) {
+                dim = cand;
+                gt = candGt;
+                tag = candTag;
+                break;
+            }
+            search = candGt + 1;
+        }
+        if (dim < 0 || gt < 0 || tag == null) return null;
         if (xml.charAt(gt - 1) == '/') return null;
         int close = xml.indexOf("</Dimension>", gt);
         if (close < 0) return null;

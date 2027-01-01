@@ -316,6 +316,7 @@
     <string name="point_gust">Порывы: %1$d км/ч</string>
     <string name="point_precip">Осадки: %1$.1f мм</string>
     <string name="point_radar">Радар: %1$.1f мм/ч</string>
+    <string name="point_radar_snow">Радар: %1$.1f см/ч</string>
     <string name="point_lightning">Молнии: %1$.1f всп./км\u00b2/мин</string>
     <string name="point_lightning_none">Молнии: нет гроз</string>
     <string name="point_alert">Предупреждение: %1$s</string>

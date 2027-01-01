@@ -99,6 +99,18 @@ public final class PointValues {
         return LegendUrls.legendLayer(id, snow);
     }
 
+    /**
+     * Слой для GetFeatureInfo с учётом прогнозного кадра радара: на экстраполяции
+     * запрашиваем слой прогноза (у наблюдённого слоя будущих времён нет).
+     */
+    public static String queryLayer(String id, boolean snow, boolean forecast) {
+        String nid = MapLayers.normalize(id);
+        if (MapLayers.ID_RADAR.equals(nid) && forecast) {
+            return RadarUrls.forecastLayer(snow);
+        }
+        return queryLayer(id, snow);
+    }
+
     public static String queryStyle(String id, boolean snow) {
         return LegendUrls.legendStyle(id, snow);
     }

@@ -49,6 +49,7 @@ public class MapActivity extends Activity {
     private Store store;
     private Palette palette;
     private WebView web;
+    private Bridge bridge;
     private TextView status;
     private TextView frameLabel;
     /** 1.0.10: компактная кнопка скорости анимации радара в углу карты. */
@@ -59,11 +60,18 @@ public class MapActivity extends Activity {
     private String curLayer = MapLayers.ID_RADAR;
     /** 1.0.16: снежный радар сейчас (для контура покрытия RADAR_COVERAGE_RSNO.INV). */
     private volatile boolean snowRadar;
+    private volatile boolean snowResolved;
+    private volatile boolean jsInitialized;
+    private final Object snowLock = new Object();
+    /** Текущий видимый кадр радара — прогнозный (для GetFeatureInfo по слою экстраполяции). */
+    private volatile boolean curFrameForecast;
     /** 1.0.18: плашка «значение в точке» (GetFeatureInfo по тапу) внизу карты. */
     private TextView pointValue;
     /** 1.0.18: панель легенды активного слоя в левом нижнем углу карты. */
     private LinearLayout legendBox;
     private TextView legendTitle;
+    /** Контейнер ползунка таймлайна (скрывается целиком на не-радарных слоях). */
+    private View seekBox;
     /** 1.0.20: разделитель «now» на таймлайне (граница наблюдение → прогноз). */
     private View seekNow;
     /** 1.0.20: смещение видимого кадра прогноза в минутах от последнего наблюдённого. */
@@ -97,6 +105,7 @@ public class MapActivity extends Activity {
     private SeekBar seek;
     private TextView btnPlay;
     private boolean fromJs;
+    private boolean userSeeking;
     /** 1.0.13: подпись «тема/радиус» на момент отрисовки — для recreate() в onResume. */
     private String appliedKey;
 
@@ -121,7 +130,8 @@ public class MapActivity extends Activity {
         s.setDisplayZoomControls(false);
         web.setInitialScale(0);
         web.setBackgroundColor(palette.bg);
-        web.addJavascriptInterface(new Bridge(), "MW");
+        bridge = new Bridge();
+        web.addJavascriptInterface(bridge, "MW");
         web.setWebChromeClient(new WebChromeClient());
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -176,16 +186,41 @@ public class MapActivity extends Activity {
 
     /** 1.0.24: уровень порога радара, с которым карта открыта (смена в настройках → перерисовка). */
     private int appliedMinLevel = -1;
+    /** Применённая настройка контура покрытия (смена в настройках → перерисовка). */
+    private Boolean appliedCoverage = null;
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        eval("window.MW_JS && MW_JS.setPaused && MW_JS.setPaused(true)");
+        if (web != null) {
+            try {
+                web.onPause();
+            } catch (Throwable ignored) {
+            }
+        }
+    }
 
     @Override
     protected void onResume() {
         super.onResume();
+        if (web != null) {
+            try {
+                web.onResume();
+            } catch (Throwable ignored) {
+            }
+        }
+        eval("window.MW_JS && MW_JS.setPaused && MW_JS.setPaused(false)");
         if (store != null) {
             int lvl = store.radarMinLevel();
-            if (appliedMinLevel >= 0 && lvl != appliedMinLevel) {
+            boolean cov = store.radarCoverage();
+            boolean needReload = (appliedMinLevel >= 0 && lvl != appliedMinLevel)
+                    || (appliedCoverage != null && cov != appliedCoverage.booleanValue());
+            if (needReload) {
                 eval("window.MW_JS && MW_JS.reloadRadar && MW_JS.reloadRadar()");
             }
             appliedMinLevel = lvl;
+            appliedCoverage = Boolean.valueOf(cov);
         }
         // 1.0.13: тема или радиус кнопок сменились в настройках — пересобираем экран
         if (store != null && appliedKey != null) {
@@ -215,22 +250,49 @@ public class MapActivity extends Activity {
         Ui.applyInsets(findViewById(R.id.mapTopOverlay), Ui.EDGE_TOP);
         Ui.applyInsets(findViewById(R.id.mapBottom), Ui.EDGE_BOTTOM);
         Ui.tint(findViewById(android.R.id.content), palette);
+        View.OnTouchListener blockMapTouch = new View.OnTouchListener() {
+            @Override
+            public boolean onTouch(View v, android.view.MotionEvent event) {
+                return true;
+            }
+        };
         View topBadge = findViewById(R.id.mapTopBadge);
-        if (topBadge != null) topBadge.setBackground(Ui.floatingCapsule(palette, this));
+        if (topBadge != null) {
+            topBadge.setBackground(Ui.floatingCapsule(palette, this));
+            topBadge.setOnTouchListener(blockMapTouch);
+        }
         View timelineBar = findViewById(R.id.timelineBar);
-        if (timelineBar != null) timelineBar.setBackground(Ui.floatingCapsule(palette, this));
+        if (timelineBar != null) {
+            timelineBar.setBackground(Ui.floatingCapsule(palette, this));
+            timelineBar.setOnTouchListener(blockMapTouch);
+        }
         View actionBar = findViewById(R.id.mapHeader);
-        if (actionBar != null) actionBar.setBackground(Ui.floatingCapsule(palette, this));
+        if (actionBar != null) {
+            actionBar.setBackground(Ui.floatingCapsule(palette, this));
+            actionBar.setOnTouchListener(blockMapTouch);
+        }
         View zoomCol = findViewById(R.id.zoomCol);
-        if (zoomCol != null) zoomCol.setBackground(Ui.floatingCapsule(palette, this));
+        if (zoomCol != null) {
+            zoomCol.setBackground(Ui.floatingCapsule(palette, this));
+            zoomCol.setOnTouchListener(blockMapTouch);
+        }
         status = findViewById(R.id.mapStatus);
         frameLabel = findViewById(R.id.frameLabel);
+        seekBox = findViewById(R.id.seekBox);
+        if (seekBox != null) seekBox.setOnTouchListener(blockMapTouch);
         seek = findViewById(R.id.seek);
         if (seek != null) {
             seek.setProgressTintList(android.content.res.ColorStateList.valueOf(palette.accent));
             seek.setThumbTintList(android.content.res.ColorStateList.valueOf(palette.accent));
             seek.setProgressBackgroundTintList(
                     android.content.res.ColorStateList.valueOf(palette.surfaceVariant));
+            seek.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+                @Override
+                public void onLayoutChange(View v, int l, int t, int r, int b2,
+                                           int ol, int ot, int or2, int ob) {
+                    if ((r - l) != (or2 - ol)) placeNowDivider();
+                }
+            });
         }
         btnPlay = findViewById(R.id.btnPlay);
         if (btnPlay != null) Buttons.applyToolbar(btnPlay, palette, false);
@@ -259,22 +321,23 @@ public class MapActivity extends Activity {
         curLayer = (extraLayer != null && extraLayer.length() > 0)
                 ? MapLayers.normalize(extraLayer) : store.mapLayer();
         // 1.0.17: snowRadarNow() читает файловый кэш прогноза + разбирает JSON — в фон.
-        // До ответа считаем, что снега нет (дождевой радар — поведение по умолчанию);
-        // если окажется снег — дергаем JS на перезагрузку кадров.
+        // Bridge.init() тоже вызывает resolveSnowRadar() в фоновом потоке JavaBridge,
+        // поэтому WebView сразу получает верный snow (без лишней загрузки дождевого радара зимой).
         snowRadar = false;
         bgExec.execute(new Runnable() {
             @Override
             public void run() {
-                final boolean sn = snowRadarNow();
-                if (sn == snowRadar) return;
-                snowRadar = sn;
+                final boolean before = snowRadar;
+                final boolean sn = resolveSnowRadar();
+                if (sn == before && !sn) return;
                 App.runUi(MapActivity.this, new Runnable() {
                     @Override
                     public void run() {
                         // 1.0.18: снежный радар → другая легенда (Radar-Snow) и контур покрытия в JS
                         updateLegend();
-                        eval("window.MW_JS && MW_JS.setSnow && MW_JS.setSnow(" + sn + ")");
-                        evalRadarReload();
+                        if (jsInitialized) {
+                            eval("window.MW_JS && MW_JS.setSnow && MW_JS.setSnow(" + sn + ")");
+                        }
                     }
                 });
             }
@@ -335,9 +398,22 @@ public class MapActivity extends Activity {
         findViewById(R.id.btnRadar).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                final String layerNow = curLayer;
                 App.pool().execute(new Runnable() {
                     @Override
                     public void run() {
+                        try {
+                            if (MapLayers.ID_RADAR.equals(layerNow)) {
+                                Fetchers.geometRadar(store, true);
+                                if (bridge != null) bridge.invalidateGeometCache();
+                            } else {
+                                MapLayers.Spec sp = MapLayers.byId(layerNow);
+                                if (sp != null && sp.useTime) {
+                                    Fetchers.geometLayerTime(store, sp.layer, System.currentTimeMillis(), true);
+                                }
+                            }
+                        } catch (RuntimeException ignored) {
+                        }
                         final Models.Alerts a = Fetchers.alerts(store, city, true);
                         alerts = a;
                         App.runUi(MapActivity.this, new Runnable() {
@@ -390,10 +466,15 @@ public class MapActivity extends Activity {
 
                 @Override
                 public void onStartTrackingTouch(SeekBar sb) {
+                    userSeeking = true;
+                    if (sb.getParent() != null) sb.getParent().requestDisallowInterceptTouchEvent(true);
+                    eval("window.MW_JS && MW_JS.setScrubbing && MW_JS.setScrubbing(true)");
                 }
 
                 @Override
                 public void onStopTrackingTouch(SeekBar sb) {
+                    userSeeking = false;
+                    eval("window.MW_JS && MW_JS.setScrubbing && MW_JS.setScrubbing(false)");
                 }
             });
         }
@@ -418,7 +499,10 @@ public class MapActivity extends Activity {
                     fresh = gr != null && gr.fromCaps && !gr.stale;
                 } catch (RuntimeException ignored) {
                 }
-                if (fresh) evalRadarReload();
+                if (fresh) {
+                    if (bridge != null) bridge.invalidateGeometCache();
+                    evalRadarReload();
+                }
             }
         });
 
@@ -466,6 +550,17 @@ public class MapActivity extends Activity {
      * из последнего прогноза: снег по коду погоды или температура не выше нуля.
      * Только кэш, без сети (onCreate не должен ждать).
      */
+    private boolean resolveSnowRadar() {
+        synchronized (snowLock) {
+            if (!snowResolved) {
+                final boolean sn = snowRadarNow();
+                snowRadar = sn;
+                snowResolved = true;
+            }
+            return snowRadar;
+        }
+    }
+
     private boolean snowRadarNow() {
         try {
             Models.Forecast f = Fetchers.forecastCached(store, city);
@@ -546,18 +641,29 @@ public class MapActivity extends Activity {
         boolean radar = MapLayers.ID_RADAR.equals(curLayer);
         int vis = radar ? View.VISIBLE : View.GONE;
         if (seek != null) seek.setVisibility(vis);
+        if (seekBox != null) seekBox.setVisibility(vis);
         if (btnPlay != null) btnPlay.setVisibility(vis);
         if (btnSpeed != null) btnSpeed.setVisibility(vis);
+        if (!radar && seekNow != null) {
+            seekNow.setVisibility(View.GONE);
+        } else if (radar) {
+            placeNowDivider();
+        }
         if (frameLabel != null) {
             LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) frameLabel.getLayoutParams();
             if (radar) {
-                lp.width = ViewGroup.LayoutParams.WRAP_CONTENT;
+                // Фиксированная ширина + до 2 строк («16:18\nпрогноз +6m»), чтобы ползунок
+                // не сжимался и не прыгал под пальцем при переходе в прогноз.
+                lp.width = Ui.dp(this, 88);
                 lp.weight = 0f;
+                frameLabel.setMaxLines(2);
+                frameLabel.setLineSpacing(0f, 0.92f);
                 frameLabel.setGravity(Gravity.CENTER);
-                frameLabel.setPadding(Ui.dp(this, 4), 0, Ui.dp(this, 10), 0);
+                frameLabel.setPadding(Ui.dp(this, 4), 0, Ui.dp(this, 6), 0);
             } else {
                 lp.width = 0;
                 lp.weight = 1f;
+                frameLabel.setMaxLines(1);
                 frameLabel.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
                 int pad = Ui.dp(this, 12);
                 frameLabel.setPadding(pad, 0, pad, 0);
@@ -610,6 +716,12 @@ public class MapActivity extends Activity {
             pointValue.setBackground(Ui.round(bg, 20f, this));
             pointValue.setTextColor(palette.text);
             Ui.setTextPx(pointValue, this, R.dimen.label_sp);
+            pointValue.setOnTouchListener(new View.OnTouchListener() {
+                @Override
+                public boolean onTouch(View v, android.view.MotionEvent event) {
+                    return true;
+                }
+            });
             pointValue.setVisibility(View.GONE);
         }
     }
@@ -621,7 +733,8 @@ public class MapActivity extends Activity {
      */
     private void placeNowDivider() {
         if (seekNow == null || seek == null) return;
-        if (nowIndex < 0 || frameTotal <= 0 || nowIndex >= frameTotal - 1) {
+        if (!MapLayers.ID_RADAR.equals(curLayer)
+                || nowIndex < 0 || frameTotal <= 1 || nowIndex >= frameTotal - 1) {
             seekNow.setVisibility(View.GONE);
             return;
         }
@@ -631,12 +744,20 @@ public class MapActivity extends Activity {
         bar.post(new Runnable() {
             @Override
             public void run() {
+                if (!MapLayers.ID_RADAR.equals(curLayer)) {
+                    bar.setVisibility(View.GONE);
+                    return;
+                }
                 int w = seek.getWidth();
-                if (w <= 0) return;
-                int pad = seek.getPaddingLeft() + seek.getPaddingRight();
-                float frac = (nowIndex + 1f) / frameTotal;
-                int x = seek.getLeft() + seek.getPaddingLeft()
-                        + (int) ((w - pad) * frac) - bar.getWidth() / 2;
+                if (w <= 0 || frameTotal <= 1) return;
+                int padL = seek.getPaddingLeft();
+                int padR = seek.getPaddingRight();
+                int usable = Math.max(1, w - padL - padR);
+                float frac = (nowIndex + 0.5f) / (float) (frameTotal - 1);
+                if (frac < 0f) frac = 0f;
+                if (frac > 1f) frac = 1f;
+                int x = seek.getLeft() + padL
+                        + Math.round(usable * frac) - bar.getWidth() / 2;
                 bar.setTranslationX(Math.max(0, Math.min(w - bar.getWidth(), x)));
             }
         });
@@ -1000,7 +1121,8 @@ public class MapActivity extends Activity {
                              double cssW, double cssH, double dpr,
                              double fx, double fy, double timeSec) {
         String nid = MapLayers.normalize(id);
-        String layer = PointValues.queryLayer(nid, snowRadar);
+        boolean fc = MapLayers.ID_RADAR.equals(nid) && curFrameForecast;
+        String layer = PointValues.queryLayer(nid, snowRadar, fc);
         String style = PointValues.queryStyle(nid, snowRadar);
         String url = PointValues.featureInfoUrl(layer, style, minx, miny, maxx, maxy,
                 cssW, cssH, dpr, fx, fy, Math.round(timeSec * 1000.0),
@@ -1025,7 +1147,9 @@ public class MapActivity extends Activity {
             case PointValues.KIND_PRECIP:
                 return String.format(Locale.US, getString(R.string.point_precip), r.value);
             case PointValues.KIND_RADAR:
-                return String.format(Locale.US, getString(R.string.point_radar), r.value);
+                return String.format(Locale.US,
+                        getString(snowRadar ? R.string.point_radar_snow : R.string.point_radar),
+                        r.value);
             case PointValues.KIND_LIGHTNING:
                 return String.format(Locale.US, getString(R.string.point_lightning), r.value);
             case PointValues.KIND_LIGHTNING_NONE:
@@ -1044,6 +1168,8 @@ public class MapActivity extends Activity {
 
         @JavascriptInterface
         public String init() {
+            boolean sn = resolveSnowRadar();
+            jsInitialized = true;
             StringBuilder b = new StringBuilder("{");
             b.append("\"lat\":").append(String.format(Locale.US, "%.5f", city.lat)).append(',');
             b.append("\"lon\":").append(String.format(Locale.US, "%.5f", city.lon)).append(',');
@@ -1061,7 +1187,7 @@ public class MapActivity extends Activity {
             b.append("\"minIdx\":").append(RadarFilter.minIndex(store.radarMinLevel())).append(',');
             // 1.0.16: выбранный слой карты и признак снежного радара (контур покрытия)
             b.append("\"layer\":").append(jsonStr(curLayer)).append(',');
-            b.append("\"snow\":").append(snowRadar).append(',');
+            b.append("\"snow\":").append(sn).append(',');
             b.append("\"lang\":").append(jsonStr(Locale.getDefault().getLanguage()));
             return b.append('}').toString();
         }
@@ -1071,8 +1197,19 @@ public class MapActivity extends Activity {
          * 1.0.15: только кэш, без сети — JS не должен ждать GetCapabilities; свежий
          * документ подтягивается в фоне (см. onCreate) и по geometRefresh().
          */
-        private String geometCache;
-        private long geometCacheAt;
+        private volatile String geometCache;
+        private volatile long geometCacheAt;
+
+        void invalidateGeometCache() {
+            geometCache = null;
+            geometCacheAt = 0L;
+        }
+
+        /** Актуальная настройка контура покрытия (перечитывается на reloadRadar). */
+        @JavascriptInterface
+        public boolean radarCoverage() {
+            return store.radarCoverage();
+        }
 
         /** 1.0.24: порог интенсивности — индекс палитры (0 — выкл.), перечитывается на reloadRadar. */
         @JavascriptInterface
@@ -1255,7 +1392,7 @@ public class MapActivity extends Activity {
          */
         @JavascriptInterface
         public void geometRefresh() {
-            geometCache = null;
+            invalidateGeometCache();
             long now = System.currentTimeMillis();
             if (now - lastRadarRefresh < 60000L) return;
             lastRadarRefresh = now;
@@ -1266,6 +1403,7 @@ public class MapActivity extends Activity {
                         Fetchers.geometRadar(store, true);
                     } catch (RuntimeException ignored) {
                     }
+                    invalidateGeometCache();
                     evalRadarReload();
                 }
             });
@@ -1302,6 +1440,7 @@ public class MapActivity extends Activity {
         @JavascriptInterface
         public void frame(final int index, final int total, final String time, final boolean forecast) {
             final int offsetMin = frameOffsetMin;
+            curFrameForecast = forecast;
             App.runUi(MapActivity.this, new Runnable() {
                 @Override
                 public void run() {
@@ -1315,9 +1454,9 @@ public class MapActivity extends Activity {
                             want = layerTitle(curLayer) + " · " + time;
                             wantColor = palette.text;
                         } else {
-                            // 1.0.20: бейдж режима — «Forecast +Nm» (смещение кадра прогноза)
+                            // 1.0.20: бейдж режима — «Forecast +Nm» в 2 строки, чтобы не двигать SeekBar
                             want = forecast
-                                    ? time + " · " + getString(R.string.radar_forecast_tag)
+                                    ? time + "\n" + getString(R.string.radar_forecast_tag)
                                     + (offsetMin > 0 ? " +" + offsetMin + "m" : "") : time;
                             wantColor = forecast ? palette.accent : palette.muted;
                         }
@@ -1337,7 +1476,7 @@ public class MapActivity extends Activity {
                         // пересчёт/перерисовку SeekBar), а не на каждом тике анимации
                         if (seek.getMax() != total - 1) seek.setMax(total - 1);
                         int pos = Math.max(0, Math.min(total - 1, index));
-                        if (seek.getProgress() != pos) seek.setProgress(pos);
+                        if (!userSeeking && seek.getProgress() != pos) seek.setProgress(pos);
                         fromJs = false;
                     }
                 }

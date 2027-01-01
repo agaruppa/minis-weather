@@ -325,6 +325,7 @@
     <string name="point_gust">Gusts: %1$d km/h</string>
     <string name="point_precip">Precip: %1$.1f mm</string>
     <string name="point_radar">Radar: %1$.1f mm/h</string>
+    <string name="point_radar_snow">Radar: %1$.1f cm/h</string>
     <string name="point_lightning">Lightning: %1$.1f fl./km\u00b2/min</string>
     <string name="point_lightning_none">Lightning: no storms</string>
     <string name="point_alert">Alert: %1$s</string>

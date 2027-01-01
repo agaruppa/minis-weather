@@ -252,23 +252,95 @@ public final class Fetchers {
         return null;
     }
 
+    /** Пул для параллельной загрузки GetCapabilities слоёв радара (не пересекается с App.pool). */
+    private static final java.util.concurrent.ExecutorService CAPS_POOL =
+            java.util.concurrent.Executors.newFixedThreadPool(4);
+
     /** Кадры радара GeoMet: сеть разрешена (политика кэша — в RadarCache). */
-    public static GeometRadar geometRadar(Store st, boolean force) {
-        GeometRadar r = new GeometRadar();
-        String caps = null;
+    public static GeometRadar geometRadar(final Store st, final boolean force) {
+        final GeometRadar r = new GeometRadar();
+        final String[] capsHolder = new String[5]; // 0:obs, 1:fcRain, 2:fcSnow, 3:covRain, 4:covSnow
+        // Параллельная загрузка GetCapabilities всех слоёв радара (~5× быстрее при холодном кэше)
+        java.util.concurrent.Future<?> f1 = CAPS_POOL.submit(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    capsHolder[1] = capsCached(st, GEOMET_CAPS_FC_RAIN, RadarUrls.LAYER_RAIN_FC,
+                            force, RadarCache.ttlMs(st.cacheMaxAge(GEOMET_CAPS_FC_RAIN)),
+                            RadarCache.STALE_MAX_MS, null);
+                } catch (RuntimeException ignored) {
+                }
+            }
+        });
+        java.util.concurrent.Future<?> f2 = CAPS_POOL.submit(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    capsHolder[2] = capsCached(st, GEOMET_CAPS_FC_SNOW, RadarUrls.LAYER_SNOW_FC,
+                            force, RadarCache.ttlMs(st.cacheMaxAge(GEOMET_CAPS_FC_SNOW)),
+                            RadarCache.STALE_MAX_MS, null);
+                } catch (RuntimeException ignored) {
+                }
+            }
+        });
+        java.util.concurrent.Future<?> f3 = CAPS_POOL.submit(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    capsHolder[3] = capsCached(st, GEOMET_CAPS_COV_RAIN, RadarUrls.LAYER_COVERAGE_RAIN,
+                            false, TTL_COVERAGE_CAPS, TTL_COVERAGE_CAPS, null);
+                } catch (RuntimeException ignored) {
+                }
+            }
+        });
+        java.util.concurrent.Future<?> f4 = CAPS_POOL.submit(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    capsHolder[4] = capsCached(st, GEOMET_CAPS_COV_SNOW, RadarUrls.LAYER_COVERAGE_SNOW,
+                            false, TTL_COVERAGE_CAPS, TTL_COVERAGE_CAPS, null);
+                } catch (RuntimeException ignored) {
+                }
+            }
+        });
         try {
-            caps = geometCaps(st, force, r);
+            capsHolder[0] = geometCaps(st, force, r);
         } catch (RuntimeException e) {
-            caps = null;
+            capsHolder[0] = null;
         }
-        r.times = RadarFrames.frames(caps, GEOMET_RAIN_LAYER, System.currentTimeMillis(),
+        awaitQuiet(f1, 15000L);
+        awaitQuiet(f2, 15000L);
+        awaitQuiet(f3, 15000L);
+        awaitQuiet(f4, 15000L);
+
+        long now = System.currentTimeMillis();
+        r.times = RadarFrames.frames(capsHolder[0], GEOMET_RAIN_LAYER, now,
                 RadarFrames.MAX_FRAMES);
-        r.fromCaps = RadarFrames.parseDimension(caps, GEOMET_RAIN_LAYER) != null;
-        fillForecast(st, force, r, System.currentTimeMillis());
+        r.fromCaps = RadarFrames.parseDimension(capsHolder[0], GEOMET_RAIN_LAYER) != null;
+        if (r.times != null && r.times.length > 0) {
+            long last = r.times[r.times.length - 1];
+            r.forecastRain = RadarFrames.forecastFrames(capsHolder[1], RadarUrls.LAYER_RAIN_FC,
+                    last, now, RadarFrames.MAX_FC_FRAMES);
+            r.forecastSnow = RadarFrames.forecastFrames(capsHolder[2], RadarUrls.LAYER_SNOW_FC,
+                    last, now, RadarFrames.MAX_FC_FRAMES);
+        }
+        r.coverageTime = RadarFrames.defaultFrameTime(capsHolder[3], RadarUrls.LAYER_COVERAGE_RAIN, now);
+        r.coverageTimeSnow = RadarFrames.defaultFrameTime(capsHolder[4], RadarUrls.LAYER_COVERAGE_SNOW, now);
+        if (r.coverageTimeSnow <= 0) r.coverageTimeSnow = r.coverageTime;
         return r;
     }
 
+    private static void awaitQuiet(java.util.concurrent.Future<?> f, long timeoutMs) {
+        try {
+            f.get(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (Exception ignored) {
+        }
+    }
+
     /** 1.0.15: догрузить кадры прогноза и время контура покрытия (сеть по политике). */
+    @SuppressWarnings("unused")
     private static void fillForecast(Store st, boolean force, GeometRadar r, long now) {
         if (r == null || r.times == null || r.times.length == 0) return;
         long last = r.times[r.times.length - 1];

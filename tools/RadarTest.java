@@ -420,6 +420,27 @@ public class RadarTest {
                         && js.contains("window.MW.radarMinIdx")
                         && js.contains("window.MW.radarFilterLabel"));
 
+        section("1.0.31: parseDimension при reference_time перед time + queryLayer прогноза");
+        String reorderedXml = "<Layer><Name>Radar_1km_RainPrecipRate-Extrapolation</Name>"
+                + "<Dimension name=\"reference_time\" units=\"ISO8601\" default=\"2027-01-01T21:06:00Z\">"
+                + "2027-01-01T18:06:00Z/2027-01-01T21:06:00Z/PT6M</Dimension>"
+                + "<Dimension name=\"time\" units=\"ISO8601\" default=\"2027-01-01T21:06:00Z\">"
+                + "2027-01-01T21:06:00Z/2027-01-01T22:18:00Z/PT6M</Dimension></Layer>";
+        RadarFrames.Dimension reord = RadarFrames.parseDimension(reorderedXml, RadarUrls.LAYER_RAIN_FC);
+        check("F7 parseDimension находит name=\"time\", даже если reference_time стоит раньше",
+                reord != null && reord.times.length == 13
+                        && reord.times[0] == iso("2027-01-01T21:06:00Z")
+                        && reord.times[12] == iso("2027-01-01T22:18:00Z"));
+        check("F8 PointValues.queryLayer выбирает слой экстраполяции на прогнозных кадрах радара",
+                RadarUrls.LAYER_RAIN_FC.equals(com.minis.weather.radar.PointValues.queryLayer(
+                        com.minis.weather.radar.MapLayers.ID_RADAR, false, true))
+                        && RadarUrls.LAYER_SNOW_FC.equals(com.minis.weather.radar.PointValues.queryLayer(
+                        com.minis.weather.radar.MapLayers.ID_RADAR, true, true))
+                        && RadarUrls.LAYER_RAIN.equals(com.minis.weather.radar.PointValues.queryLayer(
+                        com.minis.weather.radar.MapLayers.ID_RADAR, false, false))
+                        && RadarUrls.LAYER_SNOW.equals(com.minis.weather.radar.PointValues.queryLayer(
+                        com.minis.weather.radar.MapLayers.ID_RADAR, true, false)));
+
         System.out.println();
         System.out.println("ИТОГО: " + passed + " ok, " + failed + " провал(ов)");
         if (!failures.isEmpty()) {
