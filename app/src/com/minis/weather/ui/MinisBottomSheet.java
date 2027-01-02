@@ -47,7 +47,7 @@ public final class MinisBottomSheet {
     public static Dialog choice(Activity activity, Palette palette, String title, String subtitle,
                                 Option[] options, int selectedIndex, final OnChoice onChoice) {
         if (activity == null || activity.isFinishing() || options == null) return null;
-        final Dialog dlg = new Dialog(activity);
+        final Dialog dlg = new Dialog(activity, android.R.style.Theme_Translucent_NoTitleBar);
         LinearLayout sheet = createSheetContainer(activity, palette);
 
         addHeader(activity, palette, sheet, title, subtitle);
@@ -124,7 +124,7 @@ public final class MinisBottomSheet {
         sheet.addView(scroll, slp);
 
         AppFont.applyAll(sheet);
-        showBottomDialog(activity, dlg, sheet);
+        showBottomDialog(activity, palette, dlg, sheet);
         return dlg;
     }
 
@@ -140,7 +140,7 @@ public final class MinisBottomSheet {
     public static Dialog confirm(Activity activity, Palette palette, String title, String message,
                                  String cancelLabel, String confirmLabel, final Runnable onConfirm) {
         if (activity == null || activity.isFinishing()) return null;
-        final Dialog dlg = new Dialog(activity);
+        final Dialog dlg = new Dialog(activity, android.R.style.Theme_Translucent_NoTitleBar);
         LinearLayout sheet = createSheetContainer(activity, palette);
 
         addHeader(activity, palette, sheet, title, message);
@@ -178,7 +178,7 @@ public final class MinisBottomSheet {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         AppFont.applyAll(sheet);
-        showBottomDialog(activity, dlg, sheet);
+        showBottomDialog(activity, palette, dlg, sheet);
         return dlg;
     }
 
@@ -224,28 +224,61 @@ public final class MinisBottomSheet {
         }
     }
 
-    private static void showBottomDialog(Activity activity, Dialog dlg, View content) {
+    private static void showBottomDialog(final Activity activity, Palette palette, final Dialog dlg, final View content) {
         dlg.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        dlg.setContentView(content);
+        // Полноэкранный контейнер-обёртка: фон шторки доходит до самого нижнего края экрана
+        // (без щели над жестовой полосой), а тап по затемнённой области сверху закрывает шторку.
+        android.widget.FrameLayout overlay = new android.widget.FrameLayout(activity);
+        overlay.setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        overlay.setBackgroundColor(0x00000000);
+        overlay.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                safeDismiss(dlg);
+            }
+        });
+        content.setClickable(true);
+        android.widget.FrameLayout.LayoutParams slp = new android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
+        overlay.addView(content, slp);
+
+        dlg.setContentView(overlay);
         dlg.setCanceledOnTouchOutside(true);
         Window w = dlg.getWindow();
         if (w != null) {
             w.setBackgroundDrawable(new ColorDrawable(0x00000000));
-            w.setGravity(Gravity.BOTTOM);
+            w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+            w.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS
+                    | WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            w.setStatusBarColor(0x00000000);
+            w.setNavigationBarColor(0x00000000);
+            if (Build.VERSION.SDK_INT >= 29) {
+                w.setStatusBarContrastEnforced(false);
+                w.setNavigationBarContrastEnforced(false);
+            }
             WindowManager.LayoutParams lp = w.getAttributes();
             lp.width = WindowManager.LayoutParams.MATCH_PARENT;
-            lp.height = WindowManager.LayoutParams.WRAP_CONTENT;
+            lp.height = WindowManager.LayoutParams.MATCH_PARENT;
             lp.dimAmount = 0.48f;
-            w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-            w.setAttributes(lp);
             if (Build.VERSION.SDK_INT >= 30) {
                 try {
+                    lp.setFitInsetsTypes(0);
                     w.setDecorFitsSystemWindows(false);
                 } catch (Throwable ignored) {
                 }
             }
+            w.setAttributes(lp);
+            if (palette != null) Ui.applyBarIcons(w, palette);
         }
         dlg.show();
+        // Плавный выезд шторки снизу вверх от самого края экрана
+        content.setTranslationY(Ui.dp(activity, 240));
+        content.animate()
+                .translationY(0f)
+                .setDuration(200)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator(2f))
+                .start();
     }
 
     private static void safeDismiss(Dialog dlg) {
