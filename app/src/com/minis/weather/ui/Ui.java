@@ -145,10 +145,11 @@ public final class Ui {
         return rippleBg(ripple, active ? p.surfaceVariant : 0x00000000, 999f, c);
     }
 
-    /** Плавающая тёмная/светлая капсула навигации (как в Minis News). */
+    /** Плавающая тёмная/светлая капсула навигации (единый стиль Minis: мягкая подложка + деликатная грань). */
     public static GradientDrawable floatingCapsule(Palette p, Context c) {
-        int border = (p.text & 0x00FFFFFF) | 0x1F000000;
-        return round(p.surface, 999f, border, c);
+        int fill = (p.surface & 0x00FFFFFF) | 0xF2000000;
+        int border = (p.text & 0x00FFFFFF) | 0x14000000;
+        return round(fill, 999f, border, c);
     }
 
     /** Круглая плашка под иконку категории настроек (40dp, как в Minis Launcher / Minis News). */

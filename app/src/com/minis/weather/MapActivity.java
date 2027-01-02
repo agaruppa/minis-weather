@@ -276,6 +276,10 @@ public class MapActivity extends Activity {
             zoomCol.setBackground(Ui.floatingCapsule(palette, this));
             zoomCol.setOnTouchListener(blockMapTouch);
         }
+        View zoomDiv = findViewById(R.id.zoomDivider);
+        if (zoomDiv != null) {
+            zoomDiv.setBackgroundColor((palette.text & 0x00FFFFFF) | 0x1A000000);
+        }
         status = findViewById(R.id.mapStatus);
         frameLabel = findViewById(R.id.frameLabel);
         seekBox = findViewById(R.id.seekBox);
@@ -295,7 +299,10 @@ public class MapActivity extends Activity {
             });
         }
         btnPlay = findViewById(R.id.btnPlay);
-        if (btnPlay != null) Buttons.applyToolbar(btnPlay, palette, false);
+        if (btnPlay != null) {
+            styleIconButton(btnPlay, ICON_GLYPH_SP);
+            applyPlayIcon();
+        }
         status.setTextColor(palette.muted);
         frameLabel.setTextColor(palette.muted);
         setupLegend();
@@ -360,14 +367,17 @@ public class MapActivity extends Activity {
         // а поверх ставим векторную иконку ic_refresh строго по центру подложки (глиф ⟳ в шрифтах асимметричен).
         styleIconButton((TextView) findViewById(R.id.btnRadar), ICON_GLYPH_SP);
         applyVectorIcon((TextView) findViewById(R.id.btnRadar), R.drawable.ic_refresh);
-        // 1.0.20: слои (≡) — та же плоская кнопка 44dp и тот же кегль глифа
+        // 1.0.20: слои — та же чистая кнопка 44dp с монохромной векторной иконкой
         styleIconButton((TextView) findViewById(R.id.btnLayers), ICON_GLYPH_SP);
-        // 1.0.20: «Назад» — слева, рядом с заголовком Radar; плоская кнопка 44dp, глиф ‹ 24sp
-        // (подпись для TalkBack — contentDescription @string/back из разметки)
+        applyVectorIcon((TextView) findViewById(R.id.btnLayers), R.drawable.ic_layers);
+        // 1.0.20: «Назад» — единая стрелка ic_arrow_back, как во всех экранах приложения
         styleIconButton((TextView) findViewById(R.id.btnBack), ICON_GLYPH_SP);
-        // 1.0.20: зум ± — те же плоские кнопки 44dp и тот же кегль глифа, что у ⟳/≡/‹
+        applyVectorIcon((TextView) findViewById(R.id.btnBack), R.drawable.ic_arrow_back);
+        // 1.0.20: зум ± — чистые векторные иконки без вложенных серых кругов
         styleIconButton((TextView) findViewById(R.id.btnZoomIn), ICON_GLYPH_SP);
+        applyVectorIcon((TextView) findViewById(R.id.btnZoomIn), R.drawable.ic_zoom_in);
         styleIconButton((TextView) findViewById(R.id.btnZoomOut), ICON_GLYPH_SP);
+        applyVectorIcon((TextView) findViewById(R.id.btnZoomOut), R.drawable.ic_zoom_out);
 
         btnSpeed = findViewById(R.id.btnSpeed);
         styleSpeedButton();
@@ -431,11 +441,10 @@ public class MapActivity extends Activity {
             @Override
             public void onClick(View v) {
                 playing = !playing;
-                // 1.0.14: подпись для TalkBack меняется вместе с глифом ▶/⏸
-                // (Контролёр 1.0.13: contentDescription всегда оставался «пауза»)
+                // 1.0.14 / 1.0.34: монохромная векторная иконка (без системного эмодзи ⏸) + a11y
                 int playRes = playing ? R.string.map_pause : R.string.map_play;
-                ((TextView) v).setText(playRes);
                 v.setContentDescription(getString(playRes));
+                applyPlayIcon();
                 eval("MW_JS.setPlaying(" + playing + ")");
             }
         });
@@ -573,18 +582,27 @@ public class MapActivity extends Activity {
     }
 
     /**
-     * 1.0.20: кнопка-иконка тулбара (≡, ±, «Назад») — плоская кнопка по системе
-     * Buttons.applyToolbar: высота 44dp, радиус 999dp, глиф в dp (не зависит от fontScale),
-     * чтобы символы-иконки не распирало при увеличенном системном/приложенческом шрифте.
+     * Кнопка-иконка внутри плавающей капсулы радара: 44×44dp через Buttons.applyToolbar,
+     * но с прозрачной подложкой и мягкой круглой рябью (как в tabbar на главном экране —
+     * без «кружка внутри капсулы»).
      */
     private void styleIconButton(TextView v, float glyphDp) {
         if (v == null) return;
         Buttons.applyToolbar(v, palette, false);
         v.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, glyphDp);
         v.setIncludeFontPadding(false);
+        applyCapsuleRipple(v);
     }
 
-    /** Ставит векторную иконку строго по центру круглой кнопки тулбара. */
+    /** Прозрачная подложка с мягкой круглой рябью для кнопок внутри плавающих капсул карты. */
+    private void applyCapsuleRipple(TextView v) {
+        if (v == null) return;
+        v.setTextColor(palette.text);
+        int ripple = (palette.text & 0x00FFFFFF) | 0x26000000;
+        v.setBackground(Ui.rippleBg(ripple, 0x00000000, 999f, this));
+    }
+
+    /** Ставит монохромную векторную иконку строго по центру кнопки капсулы. */
     private void applyVectorIcon(TextView v, int drawableRes) {
         if (v == null) return;
         v.setText("");
@@ -593,10 +611,17 @@ public class MapActivity extends Activity {
         int btnPx = Ui.dp(this, ButtonSpec.TOOLBAR_ICON_DP);
         int inset = Math.max(0, (btnPx - iconPx) / 2);
         android.graphics.drawable.Drawable ic = getResources().getDrawable(drawableRes, getTheme()).mutate();
-        ic.setColorFilter(ButtonSpec.toolbarTextColor(palette), android.graphics.PorterDuff.Mode.SRC_IN);
+        ic.setColorFilter(palette.text, android.graphics.PorterDuff.Mode.SRC_IN);
         ic.setBounds(0, 0, iconPx, iconPx);
         v.setPadding(inset, 0, inset, 0);
         v.setCompoundDrawables(ic, null, null, null);
+    }
+
+    /** Монохромная векторная иконка Play/Pause (вместо цветного системного эмодзи ⏸/▶). */
+    private void applyPlayIcon() {
+        if (btnPlay == null) return;
+        applyVectorIcon(btnPlay, playing ? R.drawable.ic_pause : R.drawable.ic_play);
+        btnPlay.setContentDescription(getString(playing ? R.string.map_pause : R.string.map_play));
     }
 
     /** 1.0.16: подпись слоя на кнопке — имя текущего слоя. */
@@ -622,7 +647,7 @@ public class MapActivity extends Activity {
     private void styleLayersButton() {
         if (btnLayers == null) return;
         styleIconButton(btnLayers, ICON_GLYPH_SP);
-        btnLayers.setText("\u2261");
+        applyVectorIcon(btnLayers, R.drawable.ic_layers);
         btnLayers.setContentDescription(getString(R.string.layer_pick_title) + ": " + layerTitle(curLayer));
     }
 
@@ -689,9 +714,13 @@ public class MapActivity extends Activity {
         pointValue = findViewById(R.id.pointValue);
         // 1.0.18: панель легенды (левый нижний угол) и плашка значения точки — скруглённые 20dp
         if (legendBox != null) {
-            int bg = (palette.surface & 0x00FFFFFF) | 0xDD000000;
-            int ripple = (palette.accent & 0x00FFFFFF) | 0x33000000;
-            legendBox.setBackground(Ui.rippleBg(ripple, bg, 20f, this));
+            int bg = (palette.surface & 0x00FFFFFF) | 0xF2000000;
+            int border = (palette.text & 0x00FFFFFF) | 0x14000000;
+            int ripple = (palette.text & 0x00FFFFFF) | 0x26000000;
+            android.graphics.drawable.GradientDrawable content = Ui.round(bg, 20f, border, this);
+            android.graphics.drawable.GradientDrawable mask = Ui.round(0xFFFFFFFF, 20f, this);
+            legendBox.setBackground(new android.graphics.drawable.RippleDrawable(
+                    android.content.res.ColorStateList.valueOf(ripple), content, mask));
             legendBox.setClickable(true);
             legendBox.setFocusable(true);
             legendBox.setContentDescription(getString(R.string.legend_cd));
@@ -712,8 +741,9 @@ public class MapActivity extends Activity {
         }
         applyLegendMargins();
         if (pointValue != null) {
-            int bg = (palette.surface & 0x00FFFFFF) | 0xE6000000;
-            pointValue.setBackground(Ui.round(bg, 20f, this));
+            int bg = (palette.surface & 0x00FFFFFF) | 0xF2000000;
+            int border = (palette.text & 0x00FFFFFF) | 0x14000000;
+            pointValue.setBackground(Ui.round(bg, 20f, border, this));
             pointValue.setTextColor(palette.text);
             Ui.setTextPx(pointValue, this, R.dimen.label_sp);
             pointValue.setOnTouchListener(new View.OnTouchListener() {
@@ -770,7 +800,7 @@ public class MapActivity extends Activity {
     private void applyLegendMargins() {
         if (legendBox == null) return;
         ViewGroup.LayoutParams lp = legendBox.getLayoutParams();
-        int baseBottom = Ui.dp(this, 156);
+        int baseBottom = Ui.dp(this, 146);
         if (lp instanceof ViewGroup.MarginLayoutParams) {
             ViewGroup.MarginLayoutParams m = (ViewGroup.MarginLayoutParams) lp;
             int gap = Ui.dp(this, 14);
@@ -963,10 +993,10 @@ public class MapActivity extends Activity {
     private void styleSpeedButton() {
         if (btnSpeed == null) return;
         btnSpeed.setText(RadarSpeed.label(store.radarSpeed()));
-        // 1.0.20: чип 0.5× — pill-скругление, плоская заливка, без elevation (ТЗ 1)
         Buttons.applyToolbar(btnSpeed, palette, true);
         btnSpeed.setTextSize(ButtonSpec.TEXT_SP + 1f);
         btnSpeed.setAllCaps(false);
+        applyCapsuleRipple(btnSpeed);
     }
 
     /** Выбор скорости анимации радара в современной нижней шторке MinisBottomSheet. */
