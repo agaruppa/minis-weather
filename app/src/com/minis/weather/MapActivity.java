@@ -72,6 +72,8 @@ public class MapActivity extends Activity {
     private TextView legendTitle;
     /** Контейнер ползунка таймлайна (скрывается целиком на не-радарных слоях). */
     private View seekBox;
+    /** Реальная высота нижней панели mapBottom (с учётом инсета навбара) — для точного отступа легенды и попапов. */
+    private int bottomBarHeightPx = 0;
     /** 1.0.20: разделитель «now» на таймлайне (граница наблюдение → прогноз). */
     private View seekNow;
     /** 1.0.20: смещение видимого кадра прогноза в минутах от последнего наблюдённого. */
@@ -249,6 +251,20 @@ public class MapActivity extends Activity {
         Ui.applyInsets(findViewById(android.R.id.content), Ui.EDGE_SIDES);
         Ui.applyInsets(findViewById(R.id.mapTopOverlay), Ui.EDGE_TOP);
         Ui.applyInsets(findViewById(R.id.mapBottom), Ui.EDGE_BOTTOM);
+        View mapBottom = findViewById(R.id.mapBottom);
+        if (mapBottom != null) {
+            mapBottom.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+                @Override
+                public void onLayoutChange(View v, int l, int t, int r, int b2,
+                                           int ol, int ot, int or2, int ob) {
+                    int h = b2 - t;
+                    if (h > 0 && h != bottomBarHeightPx) {
+                        bottomBarHeightPx = h;
+                        applyLegendMargins();
+                    }
+                }
+            });
+        }
         Ui.tint(findViewById(android.R.id.content), palette);
         View.OnTouchListener blockMapTouch = new View.OnTouchListener() {
             @Override
@@ -798,15 +814,24 @@ public class MapActivity extends Activity {
      * на высоту строки атрибуции Leaflet (26dp), чтобы на 360dp не перекрывать её.
      */
     private void applyLegendMargins() {
-        if (legendBox == null) return;
-        ViewGroup.LayoutParams lp = legendBox.getLayoutParams();
-        int baseBottom = Ui.dp(this, 146);
-        if (lp instanceof ViewGroup.MarginLayoutParams) {
-            ViewGroup.MarginLayoutParams m = (ViewGroup.MarginLayoutParams) lp;
-            int gap = Ui.dp(this, 14);
-            m.leftMargin = gap;
-            m.bottomMargin = legendCollapsed ? baseBottom : baseBottom + Ui.dp(this, 12);
-            legendBox.setLayoutParams(m);
+        int baseBottom = bottomBarHeightPx > 0 ? bottomBarHeightPx + Ui.dp(this, 8) : Ui.dp(this, 172);
+        if (legendBox != null) {
+            ViewGroup.LayoutParams lp = legendBox.getLayoutParams();
+            if (lp instanceof ViewGroup.MarginLayoutParams) {
+                ViewGroup.MarginLayoutParams m = (ViewGroup.MarginLayoutParams) lp;
+                int gap = Ui.dp(this, 14);
+                m.leftMargin = gap;
+                m.bottomMargin = legendCollapsed ? baseBottom : baseBottom + Ui.dp(this, 12);
+                legendBox.setLayoutParams(m);
+            }
+        }
+        if (pointValue != null) {
+            ViewGroup.LayoutParams plp = pointValue.getLayoutParams();
+            if (plp instanceof ViewGroup.MarginLayoutParams) {
+                ViewGroup.MarginLayoutParams pm = (ViewGroup.MarginLayoutParams) plp;
+                pm.bottomMargin = baseBottom;
+                pointValue.setLayoutParams(pm);
+            }
         }
     }
 
@@ -923,7 +948,7 @@ public class MapActivity extends Activity {
         }
     }
 
-    /** Список слоёв карты в современной нижней шторке MinisBottomSheet. */
+    /** Список слоёв карты в компактном узком плавающем меню над панелью управления. */
     private void showLayersDialog() {
         final MapLayers.Spec[] all = MapLayers.all();
         String[] labels = new String[all.length];
@@ -932,10 +957,11 @@ public class MapActivity extends Activity {
             labels[i] = layerTitle(all[i].id);
             if (all[i].id.equals(curLayer)) sel = i;
         }
+        int bottomOff = bottomBarHeightPx > 0 ? bottomBarHeightPx + Ui.dp(this, 8) : Ui.dp(this, 172);
         com.minis.weather.ui.MinisBottomSheet.choice(this, palette,
                 getString(R.string.layer_pick_title),
                 getString(R.string.layer_one_at_a_time),
-                labels, sel,
+                labels, sel, bottomOff,
                 new com.minis.weather.ui.MinisBottomSheet.OnChoice() {
                     @Override
                     public void onSelect(int index) {
@@ -999,7 +1025,7 @@ public class MapActivity extends Activity {
         applyCapsuleRipple(btnSpeed);
     }
 
-    /** Выбор скорости анимации радара в современной нижней шторке MinisBottomSheet. */
+    /** Выбор скорости анимации радара в компактном узком плавающем меню. */
     private void showSpeedDialog() {
         final int cur = store.radarSpeed();
         String[] labels = new String[RadarSpeed.ALLOWED.length];
@@ -1008,8 +1034,9 @@ public class MapActivity extends Activity {
             labels[i] = RadarSpeed.label(RadarSpeed.ALLOWED[i]);
             if (RadarSpeed.ALLOWED[i] == cur) sel = i;
         }
+        int bottomOff = bottomBarHeightPx > 0 ? bottomBarHeightPx + Ui.dp(this, 8) : Ui.dp(this, 172);
         com.minis.weather.ui.MinisBottomSheet.choice(this, palette,
-                getString(R.string.radar_speed), null, labels, sel,
+                getString(R.string.radar_speed), null, labels, sel, bottomOff,
                 new com.minis.weather.ui.MinisBottomSheet.OnChoice() {
                     @Override
                     public void onSelect(int index) {

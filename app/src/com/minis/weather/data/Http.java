@@ -16,7 +16,7 @@ public final class Http {
      * 1.0.17: версия в UA поднята до текущей (1.0.15 → 1.0.17).
      * 1.0.21: версия в UA поднята до текущей (1.0.20 → 1.0.21).
      */
-    public static final String UA = "MinisWeather/1.0.35 (Android; com.minis.weather; radar-map)";
+    public static final String UA = "MinisWeather/1.0.36 (Android; com.minis.weather; radar-map)";
     private static final int CONNECT_MS = 8000;
     private static final int READ_MS = 12000;
     /** Верхний потолок тела ответа (защита от OOM при аномальном ответе сервера). */

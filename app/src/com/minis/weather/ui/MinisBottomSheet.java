@@ -136,6 +136,150 @@ public final class MinisBottomSheet {
         return choice(activity, palette, title, subtitle, opts, selectedIndex, onChoice);
     }
 
+    /**
+     * Компактное узкое плавающее меню (для карты: выбор слоя / скорости) —
+     * карточка 232dp со скруглением 20dp со всех сторон и деликатной гранью,
+     * всплывающая аккуратно над нижней панелью управления (не на всю ширину экрана).
+     */
+    public static Dialog choice(Activity activity, Palette palette, String title, String subtitle,
+                                String[] labels, int selectedIndex, int bottomOffsetPx,
+                                final OnChoice onChoice) {
+        if (activity == null || activity.isFinishing() || labels == null) return null;
+        final Dialog dlg = new Dialog(activity, android.R.style.Theme_Translucent_NoTitleBar);
+
+        LinearLayout card = new LinearLayout(activity);
+        card.setOrientation(LinearLayout.VERTICAL);
+        int fill = (palette.surface & 0x00FFFFFF) | 0xF5000000;
+        int border = (palette.text & 0x00FFFFFF) | 0x16000000;
+        card.setBackground(Ui.round(fill, 20f, border, activity));
+        card.setElevation(Ui.dp(activity, 12));
+        int padH = Ui.dp(activity, 10);
+        int padV = Ui.dp(activity, 10);
+        card.setPadding(padH, padV, padH, padV);
+
+        if (title != null && title.length() > 0) {
+            TextView tvTitle = Ui.text(activity, palette, 0, 15.5f, palette.text, true);
+            tvTitle.setText(title);
+            tvTitle.setTypeface(AppFont.typeface(activity), Typeface.BOLD);
+            tvTitle.setPadding(Ui.dp(activity, 8), Ui.dp(activity, 2), Ui.dp(activity, 8),
+                    subtitle != null && subtitle.length() > 0 ? Ui.dp(activity, 2) : Ui.dp(activity, 6));
+            card.addView(tvTitle);
+        }
+        if (subtitle != null && subtitle.length() > 0) {
+            TextView tvSub = Ui.text(activity, palette, 0, 12f, palette.muted, false);
+            tvSub.setText(subtitle);
+            tvSub.setPadding(Ui.dp(activity, 8), 0, Ui.dp(activity, 8), Ui.dp(activity, 6));
+            card.addView(tvSub);
+        }
+
+        int ripple = (palette.accent & 0x00FFFFFF) | 0x2A000000;
+        int accentInk = palette.accentOn(palette.surface);
+        int selectedFill = (palette.accent & 0x00FFFFFF) | 0x1A000000;
+
+        for (int i = 0; i < labels.length; i++) {
+            final int idx = i;
+            final boolean selected = (i == selectedIndex);
+            LinearLayout row = new LinearLayout(activity);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setMinimumHeight(Ui.dp(activity, 44));
+            row.setPadding(Ui.dp(activity, 10), Ui.dp(activity, 8), Ui.dp(activity, 10), Ui.dp(activity, 8));
+            row.setBackground(Ui.rippleBg(ripple, selected ? selectedFill : 0x00000000, 12f, activity));
+            row.setClickable(true);
+            row.setFocusable(true);
+
+            TextView tv = Ui.text(activity, palette, 0, 15f, selected ? accentInk : palette.text, selected);
+            tv.setText(labels[i]);
+            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            tlp.setMarginEnd(Ui.dp(activity, 8));
+            row.addView(tv, tlp);
+
+            TextView check = Ui.text(activity, palette, 0, 15f, accentInk, true);
+            check.setText(selected ? "\u2713" : "");
+            check.setMinWidth(Ui.dp(activity, 20));
+            check.setGravity(Gravity.CENTER);
+            row.addView(check);
+
+            row.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    safeDismiss(dlg);
+                    if (onChoice != null) onChoice.onSelect(idx);
+                }
+            });
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rlp.bottomMargin = Ui.dp(activity, 2);
+            card.addView(row, rlp);
+        }
+
+        AppFont.applyAll(card);
+        showFloatingDialog(activity, palette, dlg, card, bottomOffsetPx);
+        return dlg;
+    }
+
+    private static void showFloatingDialog(final Activity activity, Palette palette, final Dialog dlg,
+                                           final View content, int bottomOffsetPx) {
+        dlg.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        android.widget.FrameLayout overlay = new android.widget.FrameLayout(activity);
+        overlay.setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        overlay.setBackgroundColor(0x00000000);
+        overlay.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                safeDismiss(dlg);
+            }
+        });
+        content.setClickable(true);
+        int widthPx = Math.min(Ui.dp(activity, 232),
+                activity.getResources().getDisplayMetrics().widthPixels - Ui.dp(activity, 28));
+        android.widget.FrameLayout.LayoutParams flp = new android.widget.FrameLayout.LayoutParams(
+                widthPx, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.END);
+        flp.rightMargin = Ui.dp(activity, 14);
+        flp.bottomMargin = bottomOffsetPx > 0 ? bottomOffsetPx : Ui.dp(activity, 140);
+        overlay.addView(content, flp);
+
+        dlg.setContentView(overlay);
+        dlg.setCanceledOnTouchOutside(true);
+        Window w = dlg.getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new ColorDrawable(0x00000000));
+            w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+            w.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS
+                    | WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            w.setStatusBarColor(0x00000000);
+            w.setNavigationBarColor(0x00000000);
+            if (Build.VERSION.SDK_INT >= 29) {
+                w.setStatusBarContrastEnforced(false);
+                w.setNavigationBarContrastEnforced(false);
+            }
+            WindowManager.LayoutParams lp = w.getAttributes();
+            lp.width = WindowManager.LayoutParams.MATCH_PARENT;
+            lp.height = WindowManager.LayoutParams.MATCH_PARENT;
+            lp.dimAmount = 0.25f;
+            if (Build.VERSION.SDK_INT >= 30) {
+                try {
+                    lp.setFitInsetsTypes(0);
+                    w.setDecorFitsSystemWindows(false);
+                } catch (Throwable ignored) {
+                }
+            }
+            w.setAttributes(lp);
+            if (palette != null) Ui.applyBarIcons(w, palette);
+        }
+        dlg.show();
+        content.setAlpha(0f);
+        content.setTranslationY(Ui.dp(activity, 14));
+        content.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setDuration(150)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator(2f))
+                .start();
+    }
+
     /** Современная нижняя шторка подтверждения (вместо системного AlertDialog). */
     public static Dialog confirm(Activity activity, Palette palette, String title, String message,
                                  String cancelLabel, String confirmLabel, final Runnable onConfirm) {
